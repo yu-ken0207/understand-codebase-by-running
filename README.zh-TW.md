@@ -2,13 +2,17 @@
 
 [English](README.md)
 
-實際跑一次，一步一步看懂 Python 專案。
+**把一個看不懂的 Python 專案，變成可以一步一步跑的導覽，旁邊畫出實際發生了什麼。**
 
-你的 AI 寫程式助理幫你寫一份**導覽**：幾個可以實際跑的小情境，加上值得停下來的中斷點，每一站寫好要看什麼。你在偵錯器裡一步一步跑，旁邊的圖跟著畫出真的發生了什麼。
+*導覽*是幾個實際執行真正程式碼的小情境（LLM API、資料庫這類外部服務換成替身，所以每次都離線、結果一樣），加上值得停下來的中斷點，每一站寫好要看什麼。AI 寫程式助理幫你寫好，你在偵錯器裡一步一步跑。
 
-**[在瀏覽器直接試](https://yu-ken0207.github.io/understand-codebase-by-running/)**（一步一步看 httpx 收到 401 後重送請求，不用安裝）· **[看 47 秒的示範影片](docs/demo.mp4)**
+### ▶ [在瀏覽器直接試](https://yu-ken0207.github.io/understand-codebase-by-running/)，不用安裝
+
+一步一步看 httpx 收到 401 後重送請求，或[看 47 秒的示範影片](docs/demo.mp4)。
 
 ![偵錯器停在 httpx 裡，旁邊的圖跳到對應的那一步](docs/images/follow.gif)
+
+*上圖：偵錯器停在 httpx 裡，右邊的圖跳到對應的那一步，標出你在哪裡。*
 
 ## 為什麼
 
@@ -52,13 +56,35 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
 
 **再用在自己的專案。** 需要：目標專案用 Python 3.11 以上；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
 
-1. **產生導覽**：用 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 的話，把這個資料夾複製或連結到 `~/.claude/skills/understand-codebase-by-running`，打開想看懂的專案，請它產生可以實際跑的導覽。skill 會寫出 `learn/`（情境腳本、替身、`tour.json`）。也可以自己手寫 `tour.json`，參考 [`examples/`](examples/)。
+1. **產生導覽**，放在 `<專案>/learn/`，三種方式擇一：
+   - **Claude Code**：把這個資料夾複製或連結到 `~/.claude/skills/understand-codebase-by-running`，打開專案，請它產生可以實際跑的導覽。
+   - **其他 AI 助理**（Cursor、Copilot、Codex 等）：把 [`SKILL.md`](SKILL.md) 當成指示交給它，請它照著做。
+   - **自己寫**：每個情境寫一支小腳本，加上像這樣的 `tour.json`：
+     ```json
+     {
+       "title": "Understand myproject by running it",
+       "lang": "zh-TW",
+       "python": ".venv/bin/python",
+       "scenarios": [
+         {"id": "01", "name": "第 1 關：一個請求", "script": "learn/01_one_request.py"}
+       ],
+       "stops": [
+         {"scenario": "01", "file": "myproject/server.py", "match": "response = self.handle(request)",
+          "look": "處理之前 `request` 裝了什麼", "next": "進入"}
+       ]
+     }
+     ```
+     `script` 跑一個情境；`match` 是要停的那一行上的一段文字（不寫行號，程式改版也不會跑掉）。資料庫、HTTP API、LLM、硬體怎麼換成替身，見[替身做法](references/stubs.md)。完整範例：[`examples/`](examples/)。
 2. **驗證和產生**：
    ```bash
-   python3 scripts/tour.py check   <專案>/learn/tour.json   # 每個中斷點都停得到嗎
-   python3 scripts/tour.py build   <專案>/learn/tour.json   # learn/README.md 和 .vscode/launch.json
-   python3 scripts/tour.py diagram <專案>/learn/tour.json   # 循序圖（SVG 和 Mermaid）
-   python3 scripts/tour.py player  <專案>/learn/tour.json   # learn/diagrams/player.html
+   # 每個中斷點都停得到、順序對嗎
+   python3 scripts/tour.py check   <專案>/learn/tour.json
+   # learn/README.md 和 .vscode/launch.json
+   python3 scripts/tour.py build   <專案>/learn/tour.json
+   # 循序圖（SVG 和 Mermaid）
+   python3 scripts/tour.py diagram <專案>/learn/tour.json
+   # learn/diagrams/player.html
+   python3 scripts/tour.py player  <專案>/learn/tour.json
    ```
 3. **偵錯**：用 VS Code 開啟專案，在「執行與偵錯」選一關，下好列出的中斷點，開始偵錯。
 4. **面板（選用）**：執行 `Developer: Install Extension from Location...`，選 [`vscode/`](vscode/) 資料夾。之後偵錯停下時，播放器會在編輯器旁邊打開。想要安裝檔的話，執行 `python3 scripts/build_vsix.py vscode understand-codebase-by-running.vsix`（不需要 Node）。

@@ -275,6 +275,8 @@ def label(m: Msg) -> str:
 
 def _split(p: str) -> tuple[str, str]:
     """顯示用：(大字的名字, 小字的位置)。"""
+    if " " in p:                       # 分組名稱（例如 "Request / Response"）不是路徑，不拆
+        return p, ""
     if "." in p.split("/")[-1]:
         mod, _, cls = p.rpartition(".")
         return cls, mod

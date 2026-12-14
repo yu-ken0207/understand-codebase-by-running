@@ -2,13 +2,17 @@
 
 [繁體中文](README.zh-TW.md)
 
-Understand a Python codebase by running it, step by step.
+**Turn a Python codebase you do not understand into a tour you can step through, with a diagram of what actually ran.**
 
-Your AI coding agent writes a **tour**: a few small runnable scenarios plus the breakpoints worth stopping at, with a note on what to look at in each. You step through it in your debugger, and a diagram of what actually ran follows along.
+A *tour* is a few small scenarios that run the real code (outside services such as LLM APIs or databases are replaced by stand-ins, so every run is offline and identical), plus the breakpoints worth stopping at and a note on what to look at in each. An AI coding agent writes it for you; you step through it in your debugger.
 
-**[Try it in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/)** (step through httpx retrying a request after a 401, nothing to install) · **[Watch the 47-second demo](docs/demo.mp4)**
+### ▶ [Try it in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/), nothing to install
+
+Step through httpx retrying a request after a 401, or [watch the 47-second demo](docs/demo.mp4).
 
 ![The debugger stops in httpx and the diagram beside it jumps to the matching step](docs/images/follow.gif)
+
+*Above: the debugger stops inside httpx, and the diagram on the right jumps to the matching step and marks where you are.*
 
 ## Why
 
@@ -52,13 +56,35 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
 
 **Then for your own project.** Requirements: Python 3.11 or newer for the target project, and VS Code with the Python extension if you want to debug and use the panel.
 
-1. **Write a tour.** With [Claude Code](https://docs.anthropic.com/en/docs/claude-code), install the skill by copying or linking this folder to `~/.claude/skills/understand-codebase-by-running`, open the project you want to learn, and ask for a runnable tour. The skill writes `learn/` (scenario scripts, stand-ins, `tour.json`). You can also write `tour.json` by hand; see [`examples/`](examples/).
+1. **Write a tour** into `<project>/learn/`, one of three ways:
+   - **Claude Code**: copy or link this folder to `~/.claude/skills/understand-codebase-by-running`, open your project, and ask for a runnable tour.
+   - **Another AI assistant** (Cursor, Copilot, Codex and so on): give it [`SKILL.md`](SKILL.md) as instructions and ask it to follow them for your project.
+   - **By hand**: write one small script per scenario and a `tour.json` like this:
+     ```json
+     {
+       "title": "Understand myproject by running it",
+       "lang": "en",
+       "python": ".venv/bin/python",
+       "scenarios": [
+         {"id": "01", "name": "Scenario 1: one request", "script": "learn/01_one_request.py"}
+       ],
+       "stops": [
+         {"scenario": "01", "file": "myproject/server.py", "match": "response = self.handle(request)",
+          "look": "what `request` holds before it is handled", "next": "Step into"}
+       ]
+     }
+     ```
+     `script` runs one scenario; `match` is text on the line to stop at (no line numbers, so the tour survives edits). For databases, HTTP APIs, LLMs or hardware, see [how to make stand-ins](references/stubs.md). Full examples: [`examples/`](examples/).
 2. **Check and build.**
    ```bash
-   python3 scripts/tour.py check   <project>/learn/tour.json   # every breakpoint is reached?
-   python3 scripts/tour.py build   <project>/learn/tour.json   # learn/README.md and .vscode/launch.json
-   python3 scripts/tour.py diagram <project>/learn/tour.json   # sequence diagrams (SVG and Mermaid)
-   python3 scripts/tour.py player  <project>/learn/tour.json   # learn/diagrams/player.html
+   # every breakpoint is reached, in order?
+   python3 scripts/tour.py check   <project>/learn/tour.json
+   # learn/README.md and .vscode/launch.json
+   python3 scripts/tour.py build   <project>/learn/tour.json
+   # sequence diagrams (SVG and Mermaid)
+   python3 scripts/tour.py diagram <project>/learn/tour.json
+   # learn/diagrams/player.html
+   python3 scripts/tour.py player  <project>/learn/tour.json
    ```
 3. **Debug.** Open the project in VS Code, pick a scenario under Run and Debug, set the listed breakpoints, and start debugging.
 4. **Panel (optional).** Run `Developer: Install Extension from Location...` and choose the [`vscode/`](vscode/) folder. The player opens next to the editor whenever the debugger stops. To get an installable file instead, run `python3 scripts/build_vsix.py vscode understand-codebase-by-running.vsix` (no Node needed).
