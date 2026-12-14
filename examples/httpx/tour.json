@@ -1,0 +1,219 @@
+{
+  "title": "Understand httpx by running it",
+  "intro": "Sending one request goes through three layers: the outer one handles auth (_send_handling_auth), the middle one handles redirects and event hooks (_send_handling_redirects), and the inner one hands the request to a transport (_send_single_request). This tour uses httpx's own MockTransport as a fake server, so nothing touches the network; everything else is real httpx code.",
+  "root": "..",
+  "python": ".venv/bin/python",
+  "scenarios": [
+    {
+      "id": "01",
+      "name": "Scenario 1: one GET request (main path)",
+      "script": "learn/01_get_json.py",
+      "about": "client.get('/users', params={'page': 2}), from building the request to reading JSON."
+    },
+    {
+      "id": "02",
+      "name": "Scenario 2: Digest auth (retried after a 401)",
+      "script": "learn/02_digest_auth.py",
+      "about": "The first try gets a 401; the auth generator computes Authorization and the request is sent again."
+    },
+    {
+      "id": "03",
+      "name": "Scenario 3: a redirect that ends in an error",
+      "script": "learn/03_redirect_error.py",
+      "about": "The redirect layer follows a 302 by itself; the final 404 only raises when you call raise_for_status()."
+    }
+  ],
+  "stops": [
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "url = self._merge_url(url)",
+      "look": "`url` is still the relative path /users; this line joins it with the client's base_url. Params and headers below are merged with the client defaults the same way",
+      "next": "Step over and watch url become a full URL",
+      "nth": 1
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "auth = self._build_request_auth(request, auth)",
+      "look": "`request` is fully built now (look at request.url and request.headers). No auth was given, so this returns an Auth that does nothing",
+      "next": "Step over, then step into _send_handling_auth",
+      "nth": 1
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "request = next(auth_flow)",
+      "look": "Outer layer: auth. `auth_flow` is a generator; next() yields the first request to send. Without auth it is the original request",
+      "next": "Step over twice, then step into _send_handling_redirects",
+      "nth": 1
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "for hook in self._event_hooks[\"request\"]:",
+      "look": "Middle layer: redirects. Request hooks (`self._event_hooks`) run before every send; this tour's hook records \"sent GET /users\". This line stops twice: once when the loop starts and once after the only hook runs",
+      "next": "Step over to _send_single_request, then step into it",
+      "nth": 1
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "response = transport.handle_request(request)",
+      "look": "Inner layer: the actual send. `transport` is MockTransport (a stand-in); normally it is HTTPTransport, which opens connections through httpcore",
+      "next": "Step into MockTransport",
+      "nth": 1
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_transports/mock.py",
+      "match": "response = self.handler(request)",
+      "nth": 1,
+      "look": "The stand-in passes the request to the handler in learn/fake_server.py, which returns an httpx.Response. Back in the client the response gets wrapped in a BoundSyncStream",
+      "next": "Continue"
+    },
+    {
+      "scenario": "01",
+      "file": "httpx/_client.py",
+      "match": "if not stream:",
+      "nth": 1,
+      "look": "All three layers have returned. Unless streaming, the body is read here (response.read()), which is what .json() reads later",
+      "next": "Continue to the end"
+    },
+    {
+      "scenario": "02",
+      "file": "httpx/_client.py",
+      "match": "next_request = auth_flow.send(response)",
+      "nth": 1,
+      "look": "The auth layer hands the 401 back to the generator (auth_flow.send). If the generator yields another request, it is sent again; StopIteration means done, return this response. Stops twice: first with the 401 (send again), then with the 200 (done)",
+      "next": "Step into the generator, which jumps to _auth.py"
+    },
+    {
+      "scenario": "02",
+      "file": "httpx/_auth.py",
+      "match": "if response.status_code != 401 or \"www-authenticate\" not in response.headers:",
+      "look": "The request DigestAuth yielded first has been sent, and its response comes back here (response = yield request). `response.status_code` is 401",
+      "next": "Step over"
+    },
+    {
+      "scenario": "02",
+      "file": "httpx/_auth.py",
+      "match": "request.headers[\"Authorization\"] = self._build_auth_header(",
+      "look": "Uses the server's challenge (nonce and realm in `self._last_challenge`) to compute Authorization, then yields again. This statement spans several lines, so it stops twice (once evaluating, once assigning); step over twice",
+      "next": "Continue",
+      "nth": 3
+    },
+    {
+      "scenario": "02",
+      "file": "httpx/_client.py",
+      "match": "history.append(response)",
+      "nth": 1,
+      "look": "The 401 response goes into history; the while loop then runs the middle and inner layers again with the new request",
+      "next": "Continue to the end"
+    },
+    {
+      "scenario": "03",
+      "file": "httpx/_client.py",
+      "match": "if not response.has_redirect_location:",
+      "nth": 1,
+      "look": "The middle layer's check: only a 3xx with a Location header is a redirect. The first time it is a 302, so it builds a redirect request; the second time it is a 404 and returns. Stops twice",
+      "next": "Step over"
+    },
+    {
+      "scenario": "03",
+      "file": "httpx/_client.py",
+      "match": "request = self._build_redirect_request(request, response)",
+      "nth": 1,
+      "look": "Builds the next request from Location (drops Authorization across origins, turns a 303 into GET). With follow_redirects=True the while loop sends it again by itself",
+      "next": "Step into to read the rules"
+    },
+    {
+      "scenario": "03",
+      "file": "httpx/_models.py",
+      "match": "raise HTTPStatusError(message, request=request, response=self)",
+      "look": "httpx does not raise on a 404 by itself; it raises only when the caller asks with raise_for_status(). `message` is the error text",
+      "next": "Continue back to the script's except"
+    }
+  ],
+  "console": [
+    {
+      "expr": "request.method, str(request.url)",
+      "why": "where this request is going"
+    },
+    {
+      "expr": "dict(request.headers)",
+      "why": "headers sent (scenario 2: look at Authorization)"
+    },
+    {
+      "expr": "response.status_code, dict(response.headers)",
+      "why": "status and headers of the response"
+    },
+    {
+      "expr": "[h.status_code for h in history]",
+      "why": "inside _send_handling_*: responses seen so far"
+    }
+  ],
+  "exercises": [
+    "Make /new in fake_server.py redirect back to /old and find where TooManyRedirects is raised",
+    "In scenario 3 set follow_redirects to False and look at response.next_request",
+    "Write your own Auth subclass whose auth_flow yields twice (for example, fetch a token first) and watch how the auth layer handles it"
+  ],
+  "diagram": {
+    "skip_dirs": [
+      ".venv"
+    ],
+    "threads": {
+      "MainThread": "main"
+    },
+    "groups": {
+      "learn/fake_server": "fake server (stand-in)",
+      "learn/": "script",
+      "_client": "Client",
+      "_auth": "auth",
+      "_transports/": "transport",
+      "_models": "Request / Response",
+      "_urls": "URL",
+      "_urlparse": "URL",
+      "_content": "content and decoding",
+      "_decoders": "content and decoding",
+      "_multipart": "content and decoding",
+      "_types": "content and decoding",
+      "_config": "config and utils",
+      "_utils": "config and utils",
+      "_exceptions": "config and utils",
+      "_status_codes": "config and utils"
+    },
+    "start_at": "get",
+    "overview_hide": [
+      "URL",
+      "content and decoding",
+      "config and utils"
+    ],
+    "notes": {
+      "get": "The script calls client.get(): that is request('GET', ...), which builds the request and then sends it",
+      "request": "Builds the request (build_request) and passes it to send",
+      "build_request": "Merges this call's arguments with the client's defaults (base_url, headers, params, timeout) into one Request",
+      "_merge_url": "Joins a relative path with base_url",
+      "send": "Entry point for sending: decides whether to follow redirects, builds the auth object, runs the three layers, then reads the body",
+      "Request.__init__": "Creates the Request: URL, headers and body (the body is encoded into a stream first)",
+      "Headers.__init__": "Creates the headers object (case-insensitive, keys may repeat)",
+      "update": "Merges this request's headers into the client's default headers",
+      "sync_auth_flow": "Outer layer: auth. Starts the auth generator and takes the first request to send",
+      "sync_auth_flow (resumed)": "The client hands the response back to the auth generator with .send(response): if it yields another request, that is sent; if it finishes, this response is returned",
+      "auth_flow": "The actual auth logic (DigestAuth: send once, on a 401 with a challenge compute Authorization)",
+      "handle_request": "Inner layer: hands the request to the transport. Normally HTTPTransport (httpcore opens the connection); here MockTransport",
+      "read": "Reads the stream into memory (both before a request is sent and after a response comes back)",
+      "handler": "The fake server decides what to return from the URL (learn/fake_server.py)",
+      "Response.__init__": "Creates the Response: status code, headers and body",
+      "extract_cookies": "Stores Set-Cookie from the response in the client's cookie jar so the next request sends it",
+      "get_list": "Reads the WWW-Authenticate headers (there may be several) to find the Digest challenge",
+      "json": "Parses the response body as JSON",
+      "raise_for_status": "Raised only because the caller asked: 4xx or 5xx raises HTTPStatusError",
+      "_build_redirect_request": "Builds the next request from Location (drops Authorization across origins, 303 becomes GET)",
+      "close": "Closes the client and its transport",
+      "__enter__": "Start of the with block: opens the transport"
+    }
+  },
+  "lang": "en",
+  "debug_console": "internalConsole"
+}

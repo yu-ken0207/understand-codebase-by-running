@@ -1,0 +1,127 @@
+{
+  "title": "Understand mini-swe-agent by running it",
+  "intro": "mini-swe-agent's harness is a while loop plus three parts: Model (asks the LLM and parses actions), Environment (runs actions) and Agent (keeps the history and decides when to stop). Stop in the order below and watch the messages grow one by one.",
+  "root": "..",
+  "python": ".venv/bin/python",
+  "scenarios": [
+    {
+      "id": "01",
+      "name": "Scenario 1: scripted model (offline)",
+      "script": "learn/01_scripted.py",
+      "about": "The model's answers are scripted, 4 turns: ls, a format error, create hello.py, submit. Same result every run, so you can pause as long as you like.",
+      "env": {
+        "MSWEA_SILENT_STARTUP": "1"
+      }
+    },
+    {
+      "id": "02",
+      "name": "Scenario 2: a real LLM (Ollama)",
+      "script": "learn/02_ollama.py",
+      "about": "Only the Model is swapped for LitellmModel; Agent and Environment are unchanged. Results differ every run.",
+      "env": {
+        "MSWEA_SILENT_STARTUP": "1"
+      }
+    }
+  ],
+  "stops": [
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/agents/default.py",
+      "match": "self.step()",
+      "look": "`self.messages` starts with only the system and user messages; each turn of the loop adds more",
+      "next": "Step over to see what one turn adds"
+    },
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/agents/default.py",
+      "match": "message = self.model.query(self.messages)",
+      "look": "When it returns, look at `message[\"extra\"][\"actions\"]`: the model's decision has become `{\"command\": ...}`",
+      "next": "Step into the model"
+    },
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/agents/default.py",
+      "match": "outputs = [self.env.execute(action)",
+      "look": "The actions to run",
+      "next": "Step into env.execute"
+    },
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/environments/local.py",
+      "match": "self._check_finished(output)",
+      "look": "The three fields of `output`: output, returncode, exception_info",
+      "next": "Continue"
+    },
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/agents/default.py",
+      "match": "except FormatError as e:",
+      "look": "Stops twice. In turn 2 it is a real FormatError: the program does not stop, `e.messages` goes into the history so the model can try again. In turn 4 Submitted is also checked against this line but does not match, so stepping over moves to the next except",
+      "next": "Step over and watch n_consecutive_format_errors"
+    },
+    {
+      "scenario": "01",
+      "file": "src/minisweagent/agents/default.py",
+      "match": "except InterruptAgentFlow as e:",
+      "look": "Turn 4's Submitted stops here; `e.messages` carries the role=exit message",
+      "next": "Step over to where role == exit ends the loop"
+    },
+    {
+      "scenario": "02",
+      "file": "src/minisweagent/models/litellm_model.py",
+      "match": "response = self._query(self._prepare_messages_for_api(messages), **kwargs)",
+      "look": "The messages sent to the API no longer have `extra` (that field is for the harness only)",
+      "next": "Step over and wait for the model"
+    },
+    {
+      "scenario": "02",
+      "file": "src/minisweagent/models/litellm_model.py",
+      "match": "actions = self._parse_actions(response)",
+      "look": "`response.choices[0].message.tool_calls`: the LLM's raw tool calls",
+      "next": "Step into the parser"
+    },
+    {
+      "scenario": "02",
+      "file": "src/minisweagent/models/utils/actions_toolcall.py",
+      "match": "actions.append({\"command\": args[\"command\"]",
+      "look": "A tool call becomes `{command, tool_call_id}`; a malformed one raises FormatError above",
+      "next": "Continue"
+    }
+  ],
+  "console": [
+    {
+      "expr": "[m[\"role\"] for m in self.messages]",
+      "why": "the shape of the conversation so far"
+    },
+    {
+      "expr": "self.messages[-1]",
+      "why": "the latest message"
+    },
+    {
+      "expr": "self.n_calls, self.cost",
+      "why": "steps and cost"
+    }
+  ],
+  "exercises": [
+    "Add a turn to SCRIPT in 01_scripted.py that runs `cat no_such_file` and look at returncode and the observation",
+    "Use `LocalEnvironment(timeout=2)` with `sleep 5` and see which path a timeout takes",
+    "Subclass DefaultAgent, override execute_actions and block `rm` before it runs (a hook; see agents/interactive.py)"
+  ],
+  "diagram": {
+    "start_after": "run",
+    "hide": [
+      "serialize",
+      "save",
+      "get_template_vars",
+      "recursive_merge",
+      "__init__"
+    ],
+    "skip_dirs": [
+      ".venv"
+    ],
+    "threads": {
+      "MainThread": "main"
+    }
+  },
+  "lang": "en"
+}

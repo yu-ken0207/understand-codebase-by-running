@@ -1,0 +1,70 @@
+# understand-codebase-by-running
+
+[English](README.md)
+
+實際跑一次，一步一步看懂 Python 專案：執行期循序圖、偵錯導覽，還有跟著中斷點走的 VS Code 面板。
+
+![httpx 收到 401 Digest 挑戰後重送請求的執行期循序圖](docs/images/sequence-diagram.png)
+
+**[看 47 秒的示範影片](docs/demo.mp4)**：在 httpx 下中斷點、開始偵錯，旁邊的圖跟著偵錯器走。錄法在 [`demo/`](demo/)。
+
+## 為什麼
+
+讀程式碼只能知道「可能」怎麼跑；實際跑一次，才看得到「真的」怎麼跑：哪個物件呼叫哪個、在哪條執行緒、照什麼順序、例外到底丟到哪裡。這個專案從實際執行的紀錄畫出這些，不是讀原始碼推測。
+
+適合用在：要看懂不是自己寫的程式（包括 AI 幫你寫的），或審查一個修改時，想知道改過的那幾行到底有沒有被執行到。
+
+## 做什麼
+
+- **能實際跑的導覽**：選一個情境寫成小腳本，把外部服務（LLM API、網路、機器人、資料庫）換成照劇本回應的替身，每次都離線、結果一樣；列出要下的中斷點和每一站要看什麼。
+- **驗證過的中斷點**：`tour.py check` 實際跑每一關，確認每個中斷點真的停得到、順序也對；停不到的會直接列出來。
+- **執行期循序圖**：`tour.py diagram` 記下實際的呼叫畫成圖：每條執行緒一個顏色、重複的片段收成「×N」、替身另外標示、例外畫虛線、產生器的來回（`.send()`）畫成「繼續」。
+- **互動播放器**：`tour.py player` 產生一個 HTML 檔：上一步、下一步、總覽／細節、循序／時間軸（看得出哪些事同時發生），每一步都有說明。
+- **跟著偵錯器走**：VS Code 擴充功能在編輯器旁邊打開播放器；偵錯停下時，圖跳到對應的那一步並標出「你在這裡」；在圖上點一步，編輯器跳到那段程式。
+- **審查修改用的涵蓋報告**：`tour.py diff --base main` 列出改過的行哪些有被劇本跑到、哪些沒有。
+
+![播放器一步一步看 httpx 的 Digest 認證](docs/images/player.png)
+
+## 跟同類工具比
+
+| 工具 | 怎麼產生 | 會不會實際執行 | 會不會跟著偵錯器 |
+|---|---|---|---|
+| [CodeTour](https://github.com/microsoft/codetour) | 人工手寫導覽 | 不會 | 不會 |
+| [archify](https://github.com/tt-a1i/archify) | AI 讀 repo 畫架構圖；PR 導覽 | 不會 | 不會 |
+| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | AI 知識圖、導覽、修改影響分析 | 不會 | 不會 |
+| [noodles](https://github.com/unslop-xyz/noodles) | tree-sitter 呼叫圖加 LLM 畫圖 | 不會 | 不會 |
+| understand-codebase-by-running | 用替身實際跑情境，記下真的發生的呼叫 | 會 | 會（VS Code） |
+
+靜態工具一下子就能涵蓋整個 repo；這個工具涵蓋的路線比較少，但圖上的每一步都真的發生過。
+
+## 快速開始
+
+需要：目標專案用 Python 3.11 以上；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
+
+1. **產生導覽**：用 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 的話，把這個資料夾複製或連結到 `~/.claude/skills/understand-codebase-by-running`，打開想看懂的專案，請它產生可以實際跑的導覽。skill 會寫出 `learn/`（情境腳本、替身、`tour.json`）。也可以自己手寫 `tour.json`，參考 [`examples/`](examples/)。
+2. **驗證和產生**：
+   ```bash
+   python3 scripts/tour.py check   <專案>/learn/tour.json   # 每個中斷點都停得到嗎
+   python3 scripts/tour.py build   <專案>/learn/tour.json   # learn/README.md 和 .vscode/launch.json
+   python3 scripts/tour.py diagram <專案>/learn/tour.json   # 循序圖（SVG 和 Mermaid）
+   python3 scripts/tour.py player  <專案>/learn/tour.json   # learn/diagrams/player.html
+   ```
+3. **偵錯**：用 VS Code 開啟專案，在「執行與偵錯」選一關，下好列出的中斷點，開始偵錯。
+4. **面板（選用）**：執行 `Developer: Install Extension from Location...`，選 [`vscode/`](vscode/) 資料夾。之後偵錯停下時，播放器會在編輯器旁邊打開。想要安裝檔的話，執行 `python3 scripts/build_vsix.py vscode understand-codebase-by-running.vsix`（不需要 Node）。
+
+## 範例
+
+- [`examples/httpx`](examples/httpx)：一個 GET 請求、401 之後重送的 Digest 認證、轉址後出錯。用 httpx 自帶的 `MockTransport` 當替身。
+- [`examples/mini-swe-agent`](examples/mini-swe-agent)：照劇本回應的模型推動 agent 迴圈，包含格式錯誤和送出兩條路。
+
+## 現況與限制
+
+- 早期版本，在三個專案上驗證過（一個寫程式的 agent、一個 HTTP 函式庫、一個 ROS 2 機器人用戶端）。
+- 只支援 Python（`sys.settrace`）。
+- 播放器、循序圖、產生的 README 和命令列訊息有英文和繁體中文（`tour.json` 的 `lang`）。Claude Code skill 本身的說明是繁體中文，導覽內容會照使用者的語言寫。
+- 有些專案要先設定自己的雜訊規則（`diagram.hide`、`overview_hide`），圖才好讀。
+- 停在中斷點時，程式裡的計時器還在跑；停太久可能觸發專案自己的逾時。
+
+## 授權
+
+[Apache-2.0](LICENSE)

@@ -1,0 +1,33 @@
+{
+  "name": "understand-codebase-by-running",
+  "displayName": "Understand Codebase by Running",
+  "description": "Follow your debugger on a runtime sequence diagram: when you stop at a breakpoint, the diagram shows where you are.",
+  "version": "0.2.0",
+  "publisher": "ucbr-local",
+  "license": "Apache-2.0",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Debuggers", "Visualization"],
+  "main": "./extension.js",
+  "activationEvents": ["onDebug", "onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "ucbr.show", "title": "Understand Codebase by Running：開啟執行流程圖" },
+      { "command": "ucbr.reload", "title": "Understand Codebase by Running：重新載入執行流程圖" }
+    ],
+    "configuration": {
+      "title": "Understand Codebase by Running",
+      "properties": {
+        "ucbr.playerPath": {
+          "type": "string",
+          "default": "learn/diagrams/player.html",
+          "description": "播放器檔案（tour.py player 產生），相對於工作區資料夾。"
+        },
+        "ucbr.openOnStop": {
+          "type": "boolean",
+          "default": true,
+          "description": "偵錯停下來時，自動在旁邊打開流程圖（找得到播放器檔案時）。"
+        }
+      }
+    }
+  }
+}
