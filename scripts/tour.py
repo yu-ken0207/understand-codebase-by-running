@@ -128,7 +128,10 @@ def python_for(tour, root: Path) -> str:
     if os.path.isabs(py):
         return py
     if "/" not in py and "\\" not in py:   # 指令名（python3、py）：照 PATH 找
-        return shutil.which(py) or py
+        found = shutil.which(py)
+        if not found and py in ("python", "python3"):   # Windows 常沒有 python3 這個指令：用正在跑的這個
+            return sys.executable
+        return found or py
     return str(root / py)
 
 

@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "understand-codebase-by-running"
+version = "0.3.0"
+description = "Understand a Python codebase by running it step by step: checked debugger tours, runtime sequence diagrams, an interactive player, and change coverage for code review."
+readme = "README.md"
+keywords = ["debugger", "codebase", "architecture", "sequence diagram", "code review", "onboarding", "tracing"]
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "yu-ken0207" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Software Development :: Documentation",
+    "Topic :: Software Development :: Quality Assurance",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.scripts]
+ucbr = "understand_codebase_by_running.tour:main"
+
+[project.urls]
+Homepage = "https://github.com/yu-ken0207/understand-codebase-by-running"
+Documentation = "https://github.com/yu-ken0207/understand-codebase-by-running#quick-start"
+Issues = "https://github.com/yu-ken0207/understand-codebase-by-running/issues"
+Changelog = "https://github.com/yu-ken0207/understand-codebase-by-running/blob/master/CHANGELOG.md"
+
+# The tools stay in scripts/ (the skill and the examples call them there); the package is that folder under a name.
+[tool.setuptools]
+package-dir = { "understand_codebase_by_running" = "scripts" }
+packages = ["understand_codebase_by_running"]
+
+[tool.setuptools.package-data]
+understand_codebase_by_running = ["player.html"]

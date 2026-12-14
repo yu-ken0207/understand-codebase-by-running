@@ -97,7 +97,7 @@ On Windows (PowerShell), run the second line as `powershell -ExecutionPolicy Byp
      }
      ```
      `script` runs one scenario; `match` is text on the line to stop at (no line numbers, so the tour survives edits). For databases, HTTP APIs, LLMs or hardware, see [how to make stand-ins](skills/understand-codebase-by-running/references/stubs.md). Full examples: [`examples/`](examples/).
-2. **Check and build.**
+2. **Check and build.** The tool needs nothing beyond Python. Run it from this repository as below, or `pip install understand-codebase-by-running` and type `ucbr` in place of `python3 scripts/tour.py`.
    ```bash
    # every breakpoint is reached, in order?
    python3 scripts/tour.py check   <project>/learn/tour.json

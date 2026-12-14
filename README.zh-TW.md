@@ -97,7 +97,7 @@ Windows（PowerShell）的第二行改成 `powershell -ExecutionPolicy Bypass -F
      }
      ```
      `script` 跑一個情境；`match` 是要停的那一行上的一段文字（不寫行號，程式改版也不會跑掉）。資料庫、HTTP API、LLM、硬體怎麼換成替身，見[替身做法](skills/understand-codebase-by-running/references/stubs.md)。完整範例：[`examples/`](examples/)。
-2. **驗證和產生**：
+2. **驗證和產生**：工具只需要 Python，不用裝其他套件。可以照下面在這個 repo 裡執行，也可以 `pip install understand-codebase-by-running`，之後用 `ucbr` 取代 `python3 scripts/tour.py`。
    ```bash
    # 每個中斷點都停得到、順序對嗎
    python3 scripts/tour.py check   <專案>/learn/tour.json
