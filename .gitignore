@@ -1,3 +1,6 @@
 __pycache__/
 .demo-profile/
 *.vsix
+node_modules/
+/package.json
+/package-lock.json
