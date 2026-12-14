@@ -34,6 +34,7 @@ const posted = []; let factory = null;
 const fakeVscode = {
   Uri: { parse: s => ({ path: new URL(s).pathname }) },
   ViewColumn: { One: 1, Beside: -2 }, Range: function () {},
+  l10n: { t: (m, ...args) => m.replace(/\{(\d+)\}/g, (_, i) => args[i]) },
   workspace: {
     workspaceFolders: [{ uri: { fsPath: rootFs } }],
     getConfiguration: () => ({ get: k => ({ playerPath: "learn/diagrams/player.html", openOnStop: true })[k] }),

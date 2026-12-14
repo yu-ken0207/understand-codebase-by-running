@@ -1,0 +1,7 @@
+{
+  "description": "偵錯時跟著執行期循序圖走：停在中斷點時，圖上會標出你現在在哪一步。",
+  "cmd.show": "Understand Codebase by Running：開啟執行流程圖",
+  "cmd.reload": "Understand Codebase by Running：重新載入執行流程圖",
+  "cfg.playerPath": "播放器檔案（`ucbr player` 產生），相對於工作區資料夾。",
+  "cfg.openOnStop": "偵錯停下來時，自動在旁邊打開流程圖（找得到播放器檔案時）。"
+}

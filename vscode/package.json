@@ -1,18 +1,52 @@
 {
   "name": "understand-codebase-by-running",
   "displayName": "Understand Codebase by Running",
-  "description": "Follow your debugger on a runtime sequence diagram: when you stop at a breakpoint, the diagram shows where you are.",
-  "version": "0.2.0",
-  "publisher": "ucbr-local",
+  "description": "%description%",
+  "version": "0.3.1",
+  "publisher": "yu-ken0207",
   "license": "Apache-2.0",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Debuggers", "Visualization"],
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yu-ken0207/understand-codebase-by-running"
+  },
+  "homepage": "https://github.com/yu-ken0207/understand-codebase-by-running#readme",
+  "bugs": {
+    "url": "https://github.com/yu-ken0207/understand-codebase-by-running/issues"
+  },
+  "keywords": [
+    "debugger",
+    "sequence diagram",
+    "architecture",
+    "code tour",
+    "python",
+    "onboarding",
+    "code review"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Visualization",
+    "Education"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onDebug", "onStartupFinished"],
+  "l10n": "./l10n",
+  "activationEvents": [
+    "onDebug",
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "ucbr.show", "title": "Understand Codebase by Running：開啟執行流程圖" },
-      { "command": "ucbr.reload", "title": "Understand Codebase by Running：重新載入執行流程圖" }
+      {
+        "command": "ucbr.show",
+        "title": "%cmd.show%"
+      },
+      {
+        "command": "ucbr.reload",
+        "title": "%cmd.reload%"
+      }
     ],
     "configuration": {
       "title": "Understand Codebase by Running",
@@ -20,12 +54,12 @@
         "ucbr.playerPath": {
           "type": "string",
           "default": "learn/diagrams/player.html",
-          "description": "播放器檔案（tour.py player 產生），相對於工作區資料夾。"
+          "description": "%cfg.playerPath%"
         },
         "ucbr.openOnStop": {
           "type": "boolean",
           "default": true,
-          "description": "偵錯停下來時，自動在旁邊打開流程圖（找得到播放器檔案時）。"
+          "description": "%cfg.openOnStop%"
         }
       }
     }

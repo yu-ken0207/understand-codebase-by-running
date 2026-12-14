@@ -1,0 +1,40 @@
+name: vscode
+# The VS Code extension in vscode/: packed with the official vsce on every release (and by hand from the Actions tab,
+# pack only). On a release the .vsix is attached to it and published to the Visual Studio Marketplace and Open VSX by
+# trusted publishing: each store trusts this workflow, so no token is kept anywhere.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:   # pack only, to check the package before a release
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'release' && 'extensions' || '' }}
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Pack
+        working-directory: vscode
+        run: |
+          cp ../LICENSE .
+          npx --yes @vscode/vsce@4 package --no-dependencies -o "../understand-codebase-by-running-$(node -p 'require("./package.json").version').vsix"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: "*.vsix"
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" *.vsix --clobber
+      - name: Publish to the Visual Studio Marketplace
+        if: github.event_name == 'release'
+        run: npx --yes @vscode/vsce@4 publish --oidc --packagePath *.vsix
+      - name: Publish to Open VSX
+        if: github.event_name == 'release' && (success() || failure())
+        run: npx --yes ovsx@1 publish *.vsix --trusted-publishing

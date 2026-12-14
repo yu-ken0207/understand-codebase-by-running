@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- VS Code extension on the Visual Studio Marketplace and Open VSX: English commands and settings with Traditional Chinese translations, an icon, a store page. Each release attaches the `.vsix` and publishes it to both stores by trusted publishing.
+
 ## 0.3.0 (2026-12-14)
 
 First release on PyPI: `pip install understand-codebase-by-running`, then `ucbr check|build|diagram|player|diff`.

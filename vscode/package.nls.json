@@ -1,0 +1,7 @@
+{
+  "description": "Follow your debugger on a runtime sequence diagram: when you stop at a breakpoint, the diagram shows where you are.",
+  "cmd.show": "Understand Codebase by Running: Open the Run Diagram",
+  "cmd.reload": "Understand Codebase by Running: Reload the Run Diagram",
+  "cfg.playerPath": "The player file made by `ucbr player`, relative to the workspace folder.",
+  "cfg.openOnStop": "Open the diagram beside the editor when the debugger stops (if the player file exists)."
+}

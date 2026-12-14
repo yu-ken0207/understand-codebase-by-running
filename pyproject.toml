@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "understand-codebase-by-running"
-version = "0.3.0"
+version = "0.3.1"
 description = "Understand a Python codebase by running it step by step: checked debugger tours, runtime sequence diagrams, an interactive player, and change coverage for code review."
 readme = "README.md"
 keywords = ["debugger", "codebase", "architecture", "sequence diagram", "code review", "onboarding", "tracing"]

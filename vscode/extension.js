@@ -32,8 +32,8 @@ function pickFolder(session) {
 function openPanel(folder, reveal = true) {
   const file = folder && playerFile(folder);
   if (!file) {
-    vscode.window.showWarningMessage("找不到流程圖：先跑 tour.py player 產生 " +
-      vscode.workspace.getConfiguration("ucbr").get("playerPath"));
+    vscode.window.showWarningMessage(vscode.l10n.t("No diagram found. Run `ucbr player` first to create {0}",
+      vscode.workspace.getConfiguration("ucbr").get("playerPath")));
     return null;
   }
   if (panel && panelRoot === folder.uri.fsPath) {
