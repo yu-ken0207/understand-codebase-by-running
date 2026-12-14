@@ -6,9 +6,9 @@
 
 A *tour* is a few small scenarios that run the real code (outside services such as LLM APIs or databases are replaced by stand-ins, so every run is offline and identical), plus the breakpoints worth stopping at and a note on what to look at in each. An AI coding agent writes it for you; you step through it in your debugger.
 
-### ▶ [Try it in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/), nothing to install
+### ▶ [Try the example in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/)
 
-Step through httpx retrying a request after a 401, or [watch the 47-second demo](docs/demo.mp4).
+Step through httpx retrying a request after a 401 without installing anything, or [watch the 47-second demo](docs/demo.mp4). Using it on your own code needs Python and, for the debugger panel, VS Code.
 
 ![The debugger stops in httpx and the diagram beside it jumps to the matching step](docs/images/follow.gif)
 
@@ -27,7 +27,7 @@ It is useful when you need to understand code you did not write, including code 
 - **Runtime sequence diagrams.** `tour.py diagram` records the real calls and draws them: one color per thread, repeated sections folded into `×N`, stand-ins marked, exceptions drawn as dashed lines, and generator hand-offs (`.send()`) shown as "continue" steps.
 - **Interactive player.** `tour.py player` writes one HTML file: step forward and back, overview or detail, sequence or timeline (shows what runs at the same time), and a note on every step.
 - **Follows your debugger.** The VS Code extension opens the player next to the editor. When the debugger stops, the diagram jumps to the matching step and marks where you are; clicking a step opens its source.
-- **Change coverage for reviews.** `tour.py diff --base main` lists which changed lines the scenarios executed and which they never reached.
+- **Change coverage for reviews.** `tour.py diff --base main` lists which changed lines the scenarios executed and which they never reached. [See a real example on an httpx commit](docs/review-example.md).
 
 ![Runtime sequence diagram of httpx retrying a request after a 401 Digest challenge](docs/images/sequence-diagram.png)
 
@@ -35,15 +35,30 @@ It is useful when you need to understand code you did not write, including code 
 
 ## How it compares
 
-| Tool | How it builds its view | Runs the code | Follows your debugger |
-|---|---|---|---|
-| [CodeTour](https://github.com/microsoft/codetour) | Tours written by hand | No | No |
-| [archify](https://github.com/tt-a1i/archify) | AI reads the repo and draws diagrams; PR walkthroughs | No | No |
-| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | AI knowledge graph, guided tours, diff impact | No | No |
-| [noodles](https://github.com/unslop-xyz/noodles) | tree-sitter call graph and LLM diagrams | No | No |
-| understand-codebase-by-running | Runs scenarios with stand-ins and records real calls | Yes | Yes (VS Code) |
+| Tool | How it builds its view | Covers a whole repo quickly | Setup per project | For code review | Runs the code | Follows your debugger |
+|---|---|---|---|---|---|---|
+| [CodeTour](https://github.com/microsoft/codetour) | Tours written by hand | No | Writing tours by hand | No | No | No |
+| [archify](https://github.com/tt-a1i/archify) | AI reads the repo and draws diagrams | Yes | Point it at the repo | PR walkthroughs on the diagram | No | No |
+| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | AI knowledge graph and guided tours | Yes | Run one command on the repo | Diff impact on the graph | No | No |
+| [noodles](https://github.com/unslop-xyz/noodles) | tree-sitter call graph and LLM diagrams | Yes | Point it at the repo | PR analysis | No | No |
+| understand-codebase-by-running | Runs scenarios with stand-ins and records real calls | No, only the paths you script | Scenarios and stand-ins for outside services | Which changed lines the scenarios run | Yes | Yes (VS Code) |
 
-The static tools cover a whole repository quickly. This one covers fewer paths, but every step on its diagrams really happened.
+**Use a static tool** to get a map of a whole repository fast, especially a large one. **Use this one** for the few paths you need to really understand or review: it covers far less, but every step on its diagrams happened, with real values you can inspect in the debugger. They work well together.
+
+## Reviewing a change
+
+```bash
+python3 scripts/tour.py diff <project>/learn/tour.json --base main
+```
+
+The report lists each changed function and which of its changed lines the scenarios ran. Lines that were not reached were not verified by the tour; check them with tests or ask for a scenario. Reached does not mean correct: a line can run while its condition only ever goes one way. [A real example, with how to read it](docs/review-example.md).
+
+## Cost and trust
+
+- **Writing a tour.** The slow part is stand-ins for outside services. A library that ships its own test doubles (httpx has `MockTransport`) is quick; a robot client that talks to ROS and a simulator took much longer. An AI agent does most of the writing, but you should read the scenario scripts and stand-ins.
+- **What `check` proves.** It runs every scenario and confirms each breakpoint is reached in order. It does not prove the notes are right; notes written by an AI need a human read.
+- **CI.** `tour.py check` exits non-zero when a stop is missed or out of order, so it can run in CI and catch a tour that no longer matches the code.
+- **Speed.** Tracing slows every Python line. In the httpx example, a 0.05 s run takes about 0.4 s under `check` and 0.5 s while recording calls (8 to 10 times slower), so keep scenarios short.
 
 ## Quick start
 
@@ -99,7 +114,7 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
 - Early. Tested on three projects (a coding agent, an HTTP client and a ROS 2 robot client).
 - Python only (`sys.settrace`).
 - The player, diagrams, generated README and command-line messages come in English and Traditional Chinese (`lang` in `tour.json`). The agent skill writes tours in your language.
-- Some projects need their own noise rules (`diagram.hide`, `overview_hide`) before diagrams read well.
+- Libraries with many small data objects (such as httpx's URL and Headers) produce noisy diagrams; special methods and properties are hidden by default, and `diagram.hide` and `overview_hide` in `tour.json` hide the rest.
 - Timers in your code keep running while you sit at a breakpoint; a long pause can trigger the project's own timeouts.
 
 ## License

@@ -6,9 +6,9 @@
 
 *導覽*是幾個實際執行真正程式碼的小情境（LLM API、資料庫這類外部服務換成替身，所以每次都離線、結果一樣），加上值得停下來的中斷點，每一站寫好要看什麼。AI 寫程式助理幫你寫好，你在偵錯器裡一步一步跑。
 
-### ▶ [在瀏覽器直接試](https://yu-ken0207.github.io/understand-codebase-by-running/)，不用安裝
+### ▶ [在瀏覽器試範例](https://yu-ken0207.github.io/understand-codebase-by-running/)
 
-一步一步看 httpx 收到 401 後重送請求，或[看 47 秒的示範影片](docs/demo.mp4)。
+不用安裝，一步一步看 httpx 收到 401 後重送請求，或[看 47 秒的示範影片](docs/demo.mp4)。用在自己的程式要有 Python；要跟著偵錯器的面板，要有 VS Code。
 
 ![偵錯器停在 httpx 裡，旁邊的圖跳到對應的那一步](docs/images/follow.gif)
 
@@ -27,7 +27,7 @@
 - **執行期循序圖**：`tour.py diagram` 記下實際的呼叫畫成圖：每條執行緒一個顏色、重複的片段收成「×N」、替身另外標示、例外畫虛線、產生器的來回（`.send()`）畫成「繼續」。
 - **互動播放器**：`tour.py player` 產生一個 HTML 檔：上一步、下一步、總覽／細節、循序／時間軸（看得出哪些事同時發生），每一步都有說明。
 - **跟著偵錯器走**：VS Code 擴充功能在編輯器旁邊打開播放器；偵錯停下時，圖跳到對應的那一步並標出「你在這裡」；在圖上點一步，編輯器跳到那段程式。
-- **審查修改用的涵蓋報告**：`tour.py diff --base main` 列出改過的行哪些有被劇本跑到、哪些沒有。
+- **審查修改用的涵蓋報告**：`tour.py diff --base main` 列出改過的行哪些有被劇本跑到、哪些沒有。[看一個 httpx commit 的真實範例](docs/review-example.md)。
 
 ![httpx 收到 401 Digest 挑戰後重送請求的執行期循序圖](docs/images/sequence-diagram.png)
 
@@ -35,15 +35,30 @@
 
 ## 跟同類工具比
 
-| 工具 | 怎麼產生 | 會不會實際執行 | 會不會跟著偵錯器 |
-|---|---|---|---|
-| [CodeTour](https://github.com/microsoft/codetour) | 人工手寫導覽 | 不會 | 不會 |
-| [archify](https://github.com/tt-a1i/archify) | AI 讀 repo 畫架構圖；PR 導覽 | 不會 | 不會 |
-| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | AI 知識圖、導覽、修改影響分析 | 不會 | 不會 |
-| [noodles](https://github.com/unslop-xyz/noodles) | tree-sitter 呼叫圖加 LLM 畫圖 | 不會 | 不會 |
-| understand-codebase-by-running | 用替身實際跑情境，記下真的發生的呼叫 | 會 | 會（VS Code） |
+| 工具 | 怎麼產生 | 能不能很快涵蓋整個 repo | 每個專案的設定 | code review 能做什麼 | 會不會實際執行 | 會不會跟著偵錯器 |
+|---|---|---|---|---|---|---|
+| [CodeTour](https://github.com/microsoft/codetour) | 人工手寫導覽 | 不能 | 要手寫導覽 | 沒有 | 不會 | 不會 |
+| [archify](https://github.com/tt-a1i/archify) | AI 讀 repo 畫圖 | 能 | 指向 repo 就好 | 在架構圖上走一遍 PR | 不會 | 不會 |
+| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | AI 知識圖和導覽 | 能 | 在 repo 跑一個指令 | 在知識圖上看修改影響 | 不會 | 不會 |
+| [noodles](https://github.com/unslop-xyz/noodles) | tree-sitter 呼叫圖加 LLM 畫圖 | 能 | 指向 repo 就好 | PR 分析 | 不會 | 不會 |
+| understand-codebase-by-running | 用替身實際跑情境，記下真的發生的呼叫 | 不能，只涵蓋寫成情境的路線 | 情境，加上外部服務的替身 | 改過的行有沒有被情境跑到 | 會 | 會（VS Code） |
 
-靜態工具一下子就能涵蓋整個 repo；這個工具涵蓋的路線比較少，但圖上的每一步都真的發生過。
+**想很快拿到整個 repo 的地圖**（尤其大型專案）就用靜態工具。**少數幾條非看懂不可、或要審查的路線**用這個：涵蓋的少很多，但圖上每一步都真的發生過，在偵錯器裡看得到真的值。兩種可以一起用。
+
+## 審查一個修改
+
+```bash
+python3 scripts/tour.py diff <專案>/learn/tour.json --base main
+```
+
+報告列出每個改過的函式，以及改過的行有哪些被情境跑到。沒跑到的行，導覽沒有驗證到，要看測試或請人補一關情境。跑到也不代表正確：一行跑到了，裡面的條件可能永遠只走同一邊。[真實範例和怎麼看](docs/review-example.md)。
+
+## 成本和可信度
+
+- **寫導覽**：慢的是外部服務的替身。專案自己有測試替身的（httpx 有 `MockTransport`）很快；要接 ROS 和模擬器的機器人用戶端就花了久很多。大部分由 AI 寫，但情境腳本和替身要自己看過。
+- **`check` 證明了什麼**：每一關實際跑一次，確認每個中斷點照順序停得到。它不證明說明寫得對；AI 寫的說明要人看。
+- **CI**：中斷點沒停到或順序錯時，`tour.py check` 會回傳失敗，可以放進 CI，程式改了而導覽沒跟上時會被抓到。
+- **速度**：追蹤會讓每一行 Python 變慢。httpx 範例正常跑 0.05 秒，`check` 大約 0.4 秒，記錄呼叫大約 0.5 秒（慢 8 到 10 倍），情境要寫短。
 
 ## 快速開始
 
@@ -99,7 +114,7 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
 - 早期版本，在三個專案上驗證過（一個寫程式的 agent、一個 HTTP 函式庫、一個 ROS 2 機器人用戶端）。
 - 只支援 Python（`sys.settrace`）。
 - 播放器、循序圖、產生的 README 和命令列訊息有英文和繁體中文（`tour.json` 的 `lang`）。skill 會照使用者的語言寫導覽內容。
-- 有些專案要先設定自己的雜訊規則（`diagram.hide`、`overview_hide`），圖才好讀。
+- 小資料物件很多的函式庫（例如 httpx 的 URL、Headers）畫出來的圖會很雜；特殊方法和屬性預設就不畫，其餘用 `tour.json` 的 `diagram.hide`、`overview_hide` 收掉。
 - 停在中斷點時，程式裡的計時器還在跑；停太久可能觸發專案自己的逾時。
 
 ## 授權

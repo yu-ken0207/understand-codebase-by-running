@@ -55,11 +55,11 @@ MSG = {
         "d_title": "# Change coverage: {title}",
         "d_about": "Counts executable lines inside function bodies only (comments, blank lines, def headers and module-level lines are left out). A line that was not reached means the tour's scenarios never executed that change; check it another way, or ask for a scenario or test.",
         "d_kept": " (that commit added {added} lines to this file; {kept} are still there, the rest were rewritten later)",
-        "d_file": "## {file}: {got}/{total} lines reached{extra}", "d_load": "({n} more lines run at import time as definitions; not counted)",
-        "d_all": "all reached", "d_none": "none reached", "d_some": "{n} lines not reached", "d_func": "- `{func}` ({n} lines): {state}",
+        "d_file": "## {file}: {got} of {total} changed lines reached{extra}", "d_load": "({n} more lines run at import time as definitions; not counted)",
+        "d_all": "all reached", "d_none": "none reached", "d_some": "{n} not reached", "d_func": "- `{func}` ({n} changed): {state}",
         "d_tests": "## Tests added by this change (not counted; use them to check what the tour did not reach)", "d_helpers": "(helpers, no new test functions)", "d_sep": ", ",
         "d_note": "Note: this is whether each line ran, not whether every outcome was tried. A line can run while its condition always goes the same way (for example, a stall check that runs every tick in a scenario that never stalls).",
-        "d_total": "**Total: {got}/{total} lines reached**", "d_missing": " ({n} not reached)", "colon": ": ",
+        "d_total": "**Total: {got} of {total} changed lines reached**", "d_missing": " ({n} not reached)", "colon": ": ",
     },
 }
 LANG = "zh-TW"
@@ -404,7 +404,8 @@ def diff_report(tour, root: Path, changed: dict[str, set[int]], title: str, md_p
             for a, b in _ranges(miss):
                 code = info["text"][a - 1].strip()
                 where = f"{a}" if a == b else f"{a}-{b}"
-                L.append(f"  - [{where}]({os.path.relpath(root / f, (md_path or root / 'x').parent)}#L{a})　`{code[:90]}`")
+                base = md_path.resolve().parent if md_path and root in md_path.resolve().parents else root
+                L.append(f"  - [{where}]({os.path.relpath(root / f, base)}#L{a})　`{code[:90]}`")
         L.append("")
     if tests:
         L += [msg("d_tests"), ""]
