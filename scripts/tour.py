@@ -504,7 +504,7 @@ def player(tour, root: Path, a):
                       thread_labels=cfg.get("threads", {}), start_after=cfg.get("start_after", ""),
                       start_at=cfg.get("start_at", ""))
         detail = seqdiagram.build(str(root), calls, **common)
-        entry = {"id": sc["id"], "name": sc["name"], "script": sc["script"],
+        entry = {"id": sc["id"], "name": sc["name"], "script": sc["script"], "about": sc.get("about", ""),
                  "detail": seqdiagram.to_data(detail, str(root), notes, my_stops, groups)}
         if groups:
             ov = seqdiagram.build(str(root), calls, groups=groups, hide_groups=cfg.get("overview_hide", []), **common)

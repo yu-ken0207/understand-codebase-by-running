@@ -58,6 +58,11 @@
   .card .why { margin-top: 2px; font-size: 14px; color: var(--muted); }
   .card .meta { margin-top: 4px; color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
   .star { color: var(--accent); font-weight: 600; }
+  #intro { margin: 0 18px 8px; display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; }
+  #about { font-size: 14px; }
+  #about b { font-family: var(--serif); }
+  #legend { font-size: 12px; color: var(--muted); }
+  footer { max-height: 40vh; overflow: auto; }
   .here { display: none; margin-bottom: 6px; padding: 4px 10px; border-radius: 999px; background: var(--hl); color: var(--fg);
           font-size: 12px; width: fit-content; }
   .here.on { display: block; }
@@ -84,6 +89,8 @@
     .card .why { font-size: 13px; }
     .here { font-size: 11px; }
     #keys { display: none; }
+    #intro { margin: 0 10px 6px; }
+    #about { font-size: 13px; }
   }
 </style>
 </head>
@@ -95,6 +102,7 @@
   <span class="seg" id="mode"><button data-m="seq"></button><button data-m="time"></button></span>
   <details id="thr"><summary id="thrSum"></summary><span class="row" id="chips"></span></details>
 </header>
+<div id="intro"><span id="about"></span><span id="legend"></span></div>
 <main id="main"></main>
 <footer>
   <div class="here" id="here"></div>
@@ -107,7 +115,6 @@
     <span class="label" id="keys"></span>
   </div>
   <div class="label" id="detailHint" style="display:none;margin-top:4px"></div>
-  <div class="label" id="legend" style="margin-top:4px"></div>
   <div class="card" id="card"></div>
 </footer>
 <script id="data" type="application/json">/*DATA*/</script>
@@ -124,7 +131,7 @@ const I18N = {
     loop: "迴圈裡第 {k}／{n} 步，整段重複 ×{t}", stops: "★ 導覽第 {s} 站在這個函式裡，可以在那裡下中斷點", sep: "、",
     offMap: "偵錯器停在 {w}（{f}），這段不在圖上", here: "● 你在這裡：{t}，{w}（{f}）",
     calling: "，正要做圖上標的這一步", caller: "，圖上標的是呼叫它的那一步",
-    keys: "← → 一步一步看，空白鍵播放", legend: "★ 導覽站所在的函式　×N 重複 N 次　變淡＝還沒走到　虛線框＝替身", detailHint: "細節列出每個類別，步數比較多；第一次看建議先用總覽",
+    keys: "← → 一步一步看，空白鍵播放", aboutLabel: "這一關：", legend: "★ 導覽站所在的函式 · ×N 重複 N 次 · 變淡＝還沒走到 · 虛線框＝替身", detailHint: "細節列出每個類別，步數比較多；第一次看建議先用總覽",
   },
   en: {
     pick: "Scenario", overview: "Overview", detail: "Detail", seq: "Sequence", time: "Timeline", threads: "Threads {a}/{b} ▾",
@@ -136,7 +143,7 @@ const I18N = {
     loop: "Step {k} of {n} in a loop repeated ×{t}", stops: "★ Tour stop {s} is in this function; set a breakpoint there", sep: ", ",
     offMap: "Stopped at {w} ({f}), which is not on this diagram", here: "● You are here: {t}, {w} ({f})",
     calling: ", about to make the highlighted call", caller: ", highlighted is the step that called it",
-    keys: "← → to step, space to play", legend: "★ function with a tour stop   ×N repeated N times   faded = not reached yet   dashed box = stand-in", detailHint: "Detail lists every class, so there are many more steps; start with Overview",
+    keys: "← → to step, space to play", aboutLabel: "This scenario: ", legend: "★ function with a tour stop · ×N repeated N times · faded = not reached yet · dashed box = stand-in", detailHint: "Detail lists every class, so there are many more steps; start with Overview",
   },
 };
 const LANG = I18N[DATA.lang] ? DATA.lang : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh-TW" : "en");
@@ -433,6 +440,7 @@ function renderAll() {
   renderTabs(); renderToggles();
   S.mode === "seq" ? renderSeq() : renderTime();
   renderCard(); renderHere();
+  $("about").innerHTML = scen().about ? `<b>${esc(T("aboutLabel"))}</b>${esc(scen().about)}` : "";
   $("detailHint").style.display = S.view === "detail" && scen().overview ? "" : "none";
   $("play").textContent = S.playing ? T("pause") : T("play");
 }

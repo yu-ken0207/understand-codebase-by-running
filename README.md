@@ -4,7 +4,7 @@
 
 **Turn a Python codebase you do not understand into a tour you can step through, with a diagram of what actually ran.**
 
-A *tour* is a few small scenarios that run the real code (outside services such as LLM APIs or databases are replaced by stand-ins, so every run is offline and identical), plus the breakpoints worth stopping at and a note on what to look at in each. An AI coding agent writes it for you; you step through it in your debugger.
+A *tour* is a few small scenarios that run the real code, plus the breakpoints worth stopping at and a note on what to look at in each. Outside services such as LLM APIs or databases are replaced by *stand-ins*: small fakes that answer from a script, so every run is offline and gives the same result. An AI coding agent writes it for you; you step through it in your debugger.
 
 ### ▶ [Try the example in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/)
 
@@ -24,7 +24,7 @@ It is useful when you need to understand code you did not write, including code 
 
 - **Runnable tours.** For a chosen scenario it writes a small script, replaces outside services (LLM APIs, networks, robots, databases) with scripted stand-ins so every run is offline and identical, and lists breakpoints with what to look at in each one.
 - **Checked breakpoints.** `tour.py check` runs every scenario and confirms each breakpoint is actually reached, in order. Stops that are never hit are reported, not guessed.
-- **Runtime sequence diagrams.** `tour.py diagram` records the real calls and draws them: one color per thread, repeated sections folded into `×N`, stand-ins marked, exceptions drawn as dashed lines, and generator hand-offs (`.send()`) shown as "continue" steps.
+- **Runtime sequence diagrams.** `tour.py diagram` records the real calls and draws them: one color per thread, repeated sections folded into `×N`, stand-ins marked, exceptions drawn as dashed lines, and code that passes control back and forth with a generator (as httpx's auth does) shown as "resumed" steps.
 - **Interactive player.** `tour.py player` writes one HTML file: step forward and back, overview or detail, sequence or timeline (shows what runs at the same time), and a note on every step.
 - **Follows your debugger.** The VS Code extension opens the player next to the editor. When the debugger stops, the diagram jumps to the matching step and marks where you are; clicking a step opens its source.
 - **Change coverage for reviews.** `tour.py diff --base main` lists which changed lines the scenarios executed and which they never reached. [See a real example on an httpx commit](docs/review-example.md).
@@ -55,6 +55,7 @@ The report lists each changed function and which of its changed lines the scenar
 
 ## Cost and trust
 
+- **Is it worth it for your project?** Count the outside things your main path touches (databases, HTTP APIs, LLMs, queues, hardware, the clock). For each one, check whether the project's tests already fake it; those are nearly free. Each one without a fake needs a stand-in, and that is most of the work. [How to make each kind](references/stubs.md).
 - **Writing a tour.** The slow part is stand-ins for outside services. A library that ships its own test doubles (httpx has `MockTransport`) is quick; a robot client that talks to ROS and a simulator took much longer. An AI agent does most of the writing, but you should read the scenario scripts and stand-ins.
 - **What `check` proves.** It runs every scenario and confirms each breakpoint is reached in order. It does not prove the notes are right; notes written by an AI need a human read.
 - **CI.** `tour.py check` exits non-zero when a stop is missed or out of order, so it can run in CI and catch a tour that no longer matches the code.
@@ -112,7 +113,7 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
 ## Status and limits
 
 - Early. Tested on three projects (a coding agent, an HTTP client and a ROS 2 robot client).
-- Python only (`sys.settrace`).
+- Python only (`sys.settrace`). Threads are followed, each in its own color; for `asyncio` code, a coroutine is drawn when it starts, not every time it resumes after `await`. Child processes are not traced.
 - The player, diagrams, generated README and command-line messages come in English and Traditional Chinese (`lang` in `tour.json`). The agent skill writes tours in your language.
 - Libraries with many small data objects (such as httpx's URL and Headers) produce noisy diagrams; special methods and properties are hidden by default, and `diagram.hide` and `overview_hide` in `tour.json` hide the rest.
 - Timers in your code keep running while you sit at a breakpoint; a long pause can trigger the project's own timeouts.
