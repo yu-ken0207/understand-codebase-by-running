@@ -55,7 +55,7 @@ python3 scripts/tour.py diff <專案>/learn/tour.json --base main
 
 ## 成本和可信度
 
-- **值不值得用在你的專案？** 數一數主流程會碰到幾種外部的東西（資料庫、HTTP API、LLM、佇列、硬體、時間）。每一種先看專案的測試有沒有已經做好的假貨，有的話幾乎不花功夫；沒有的每一種都要寫替身，那就是大部分的工作。[各種替身怎麼做](references/stubs.md)。
+- **值不值得用在你的專案？** 數一數主流程會碰到幾種外部的東西（資料庫、HTTP API、LLM、佇列、硬體、時間）。每一種先看專案的測試有沒有已經做好的假貨，有的話幾乎不花功夫；沒有的每一種都要寫替身，那就是大部分的工作。[各種替身怎麼做](skills/understand-codebase-by-running/references/stubs.md)。
 - **寫導覽**：慢的是外部服務的替身。專案自己有測試替身的（httpx 有 `MockTransport`）很快；要接 ROS 和模擬器的機器人用戶端就花了久很多。大部分由 AI 寫，但情境腳本和替身要自己看過。
 - **`check` 證明了什麼**：每一關實際跑一次，確認每個中斷點照順序停得到。它不證明說明寫得對；AI 寫的說明要人看。
 - **CI**：中斷點沒停到或順序錯時，`tour.py check` 會回傳失敗，可以放進 CI，程式改了而導覽沒跟上時會被抓到。
@@ -70,11 +70,17 @@ git clone https://github.com/yu-ken0207/understand-codebase-by-running
 bash understand-codebase-by-running/examples/httpx/setup.sh
 ```
 
-**再用在自己的專案。** 需要：目標專案用 Python 3.11 以上；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
+Windows（PowerShell）的第二行改成 `powershell -ExecutionPolicy Bypass -File understand-codebase-by-running\examples\httpx\setup.ps1`，本頁的 `python3` 都改成 `python`。
+
+**再用在自己的專案。** 需要：Python 3.9 以上，Linux、macOS、Windows 都可以；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
 
 1. **產生導覽**，放在 `<專案>/learn/`，三種方式擇一：
-   - **Claude Code**：把這個資料夾複製或連結到 `~/.claude/skills/understand-codebase-by-running`，打開專案，請它產生可以實際跑的導覽。
-   - **其他 AI 助理**（Cursor、Copilot、Codex 等）：把 [`SKILL.md`](SKILL.md) 當成指示交給它，請它照著做。
+   - **Claude Code**：安裝外掛，打開專案，請它產生可以實際跑的導覽。
+     ```
+     /plugin install understand-codebase-by-running --marketplace yu-ken0207/understand-codebase-by-running
+     ```
+     2.1.275 以前的版本先執行 `/plugin marketplace add yu-ken0207/understand-codebase-by-running`，再執行 `/plugin install understand-codebase-by-running@understand-codebase-by-running`。
+   - **其他 AI 助理**（Cursor、Copilot、Codex 等）：把 [`SKILL.md`](skills/understand-codebase-by-running/SKILL.md) 當成指示交給它，請它照著做。
    - **自己寫**：每個情境寫一支小腳本，加上像這樣的 `tour.json`：
      ```json
      {
@@ -90,7 +96,7 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
        ]
      }
      ```
-     `script` 跑一個情境；`match` 是要停的那一行上的一段文字（不寫行號，程式改版也不會跑掉）。資料庫、HTTP API、LLM、硬體怎麼換成替身，見[替身做法](references/stubs.md)。完整範例：[`examples/`](examples/)。
+     `script` 跑一個情境；`match` 是要停的那一行上的一段文字（不寫行號，程式改版也不會跑掉）。資料庫、HTTP API、LLM、硬體怎麼換成替身，見[替身做法](skills/understand-codebase-by-running/references/stubs.md)。完整範例：[`examples/`](examples/)。
 2. **驗證和產生**：
    ```bash
    # 每個中斷點都停得到、順序對嗎

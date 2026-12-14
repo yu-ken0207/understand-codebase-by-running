@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "understand-codebase-by-running",
+  "description": "Runnable, step-through tours of a Python codebase",
+  "owner": {
+    "name": "yu-ken0207"
+  },
+  "plugins": [
+    {
+      "name": "understand-codebase-by-running",
+      "description": "Understand a Python codebase by running it step by step: checked debugger tours with offline stand-ins, runtime sequence diagrams, an interactive player, and change coverage for code review",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

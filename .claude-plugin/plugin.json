@@ -1,0 +1,11 @@
+{
+  "name": "understand-codebase-by-running",
+  "version": "0.3.0",
+  "description": "Understand a Python codebase by running it step by step: checked debugger tours with offline stand-ins, runtime sequence diagrams, an interactive player, and change coverage for code review",
+  "author": {
+    "name": "yu-ken0207"
+  },
+  "repository": "https://github.com/yu-ken0207/understand-codebase-by-running",
+  "license": "Apache-2.0",
+  "keywords": ["debugger", "codebase", "architecture", "sequence diagram", "code review", "python", "onboarding"]
+}

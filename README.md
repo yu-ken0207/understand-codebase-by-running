@@ -55,7 +55,7 @@ The report lists each changed function and which of its changed lines the scenar
 
 ## Cost and trust
 
-- **Is it worth it for your project?** Count the outside things your main path touches (databases, HTTP APIs, LLMs, queues, hardware, the clock). For each one, check whether the project's tests already fake it; those are nearly free. Each one without a fake needs a stand-in, and that is most of the work. [How to make each kind](references/stubs.md).
+- **Is it worth it for your project?** Count the outside things your main path touches (databases, HTTP APIs, LLMs, queues, hardware, the clock). For each one, check whether the project's tests already fake it; those are nearly free. Each one without a fake needs a stand-in, and that is most of the work. [How to make each kind](skills/understand-codebase-by-running/references/stubs.md).
 - **Writing a tour.** The slow part is stand-ins for outside services. A library that ships its own test doubles (httpx has `MockTransport`) is quick; a robot client that talks to ROS and a simulator took much longer. An AI agent does most of the writing, but you should read the scenario scripts and stand-ins.
 - **What `check` proves.** It runs every scenario and confirms each breakpoint is reached in order. It does not prove the notes are right; notes written by an AI need a human read.
 - **CI.** `tour.py check` exits non-zero when a stop is missed or out of order, so it can run in CI and catch a tour that no longer matches the code.
@@ -70,11 +70,17 @@ git clone https://github.com/yu-ken0207/understand-codebase-by-running
 bash understand-codebase-by-running/examples/httpx/setup.sh
 ```
 
-**Then for your own project.** Requirements: Python 3.11 or newer for the target project, and VS Code with the Python extension if you want to debug and use the panel.
+On Windows (PowerShell), run the second line as `powershell -ExecutionPolicy Bypass -File understand-codebase-by-running\examples\httpx\setup.ps1`, and use `python` wherever this page says `python3`.
+
+**Then for your own project.** Requirements: Python 3.9 or newer, on Linux, macOS or Windows, and VS Code with the Python extension if you want to debug and use the panel.
 
 1. **Write a tour** into `<project>/learn/`, one of three ways:
-   - **Claude Code**: copy or link this folder to `~/.claude/skills/understand-codebase-by-running`, open your project, and ask for a runnable tour.
-   - **Another AI assistant** (Cursor, Copilot, Codex and so on): give it [`SKILL.md`](SKILL.md) as instructions and ask it to follow them for your project.
+   - **Claude Code**: install the plugin, then open your project and ask for a runnable tour.
+     ```
+     /plugin install understand-codebase-by-running --marketplace yu-ken0207/understand-codebase-by-running
+     ```
+     On versions before 2.1.275, run `/plugin marketplace add yu-ken0207/understand-codebase-by-running` first, then `/plugin install understand-codebase-by-running@understand-codebase-by-running`.
+   - **Another AI assistant** (Cursor, Copilot, Codex and so on): give it [`SKILL.md`](skills/understand-codebase-by-running/SKILL.md) as instructions and ask it to follow them for your project.
    - **By hand**: write one small script per scenario and a `tour.json` like this:
      ```json
      {
@@ -90,7 +96,7 @@ bash understand-codebase-by-running/examples/httpx/setup.sh
        ]
      }
      ```
-     `script` runs one scenario; `match` is text on the line to stop at (no line numbers, so the tour survives edits). For databases, HTTP APIs, LLMs or hardware, see [how to make stand-ins](references/stubs.md). Full examples: [`examples/`](examples/).
+     `script` runs one scenario; `match` is text on the line to stop at (no line numbers, so the tour survives edits). For databases, HTTP APIs, LLMs or hardware, see [how to make stand-ins](skills/understand-codebase-by-running/references/stubs.md). Full examples: [`examples/`](examples/).
 2. **Check and build.**
    ```bash
    # every breakpoint is reached, in order?

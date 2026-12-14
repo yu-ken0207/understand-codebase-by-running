@@ -22,5 +22,5 @@
 
 ## Examples
 
-- mini-swe-agent ships `DeterministicToolcallModel` for its tests; the tour uses it directly and subclasses it to raise `FormatError` in `query()` on one turn. See `examples/mini-swe-agent/01_scripted.py`.
-- httpx ships `MockTransport`; the tour plugs a scripted fake server into it. See `examples/httpx/fake_server.py`.
+- mini-swe-agent ships `DeterministicToolcallModel` for its tests; the tour uses it directly and subclasses it to raise `FormatError` in `query()` on one turn. See `examples/mini-swe-agent/01_scripted.py` at the repository root.
+- httpx ships `MockTransport`; the tour plugs a scripted fake server into it. See `examples/httpx/fake_server.py` at the repository root.

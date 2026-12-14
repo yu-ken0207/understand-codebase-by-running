@@ -9,7 +9,7 @@ The goal is not to debug for the user. It is to **let them start the debugger, s
 
 **Conversation first, documents second.** The user should understand without opening files. Explain the architecture, the flow and each scenario in the conversation with diagrams and tables; `learn/README.md` is a reference for later.
 
-The tool is `scripts/tour.py` in this skill (written `TOUR` below). Full examples are in `examples/`.
+The tool is `scripts/tour.py` at the root of this repository, two folders up from this skill's folder: resolve the skill folder's real path first (it may be a link), then use `../../scripts/tour.py` (written `TOUR` below). Full examples are in `../../examples/`. `TOUR` needs Python 3.9 or newer; on Windows use `python` where this file says `python3`.
 
 ## Steps
 
