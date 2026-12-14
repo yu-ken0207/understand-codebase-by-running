@@ -1,121 +1,117 @@
 ---
 name: understand-codebase-by-running
-description: 幫使用者產生一套「開偵錯就能一步一步跑」的導覽，用來看懂一個專案（尤其是 AI 寫的程式）的架構：找出主流程、把外部相依（LLM、資料庫、網路、硬體）換成照劇本回應的替身讓它離線可重現、產生 VS Code launch.json 和附說明的中斷點清單，並實際跑一次驗證每個中斷點都會停到。使用者說「帶我用偵錯模式看懂這個專案」「understand codebase by running」「導覽這個專案」「我想一步一步看程式怎麼跑」「幫我理解這個 repo 的架構（要能實際跑）」時使用。目前只支援 Python。
+description: Builds a runnable, step-through tour of a codebase so the user can understand its architecture (especially code an AI wrote) by debugging it. Finds the main path, replaces outside dependencies (LLMs, databases, networks, hardware) with scripted stand-ins so every run is offline and identical, writes a VS Code launch.json and a list of breakpoints with notes, and runs every scenario to confirm each breakpoint is reached. Also draws runtime sequence diagrams, builds an interactive player, and reports which changed lines a tour executes. Use when the user says "walk me through this codebase with the debugger", "understand codebase by running", "tour this repo", "I want to see how this code runs step by step", "help me understand this repo's architecture (by running it)", or in Traditional Chinese 「帶我用偵錯模式看懂這個專案」「導覽這個專案」「我想一步一步看程式怎麼跑」. Python only for now.
 ---
 
-# understand-codebase-by-running：產生可以一步一步跑的架構導覽
+# understand-codebase-by-running: tours you can step through
 
-目標不是幫使用者除錯，而是**讓他自己開偵錯、一步一步跑、看變數，看懂架構**。AI 只負責把路鋪好：能跑、會停在對的地方、每一站說清楚要看什麼。
+The goal is not to debug for the user. It is to **let them start the debugger, step through, read the variables, and understand the architecture themselves**. You only pave the way: it runs, it stops in the right places, and every stop says what to look at.
 
-**對話先、文件後**：使用者不用點開文件就要看懂。架構、流程、每一關在做什麼，都在對話裡用圖＋表格講；`learn/README.md` 是之後想查的時候才開的參考。
+**Conversation first, documents second.** The user should understand without opening files. Explain the architecture, the flow and each scenario in the conversation with diagrams and tables; `learn/README.md` is a reference for later.
 
-工具在本 skill 的 `scripts/tour.py`（以下寫 `TOUR`）。完整範例在 `examples/mini-swe-agent/`。
+The tool is `scripts/tour.py` in this skill (written `TOUR` below). Full examples are in `examples/`.
 
-## 流程
+## Steps
 
-1. **先看懂再設計導覽**（自己讀，不要叫使用者讀）
-   - 語言、入口（CLI、`main`、範例腳本）、核心迴圈或主流程、零件之間怎麼傳資料。
-   - 列出外部相依：LLM／API、資料庫、網路服務、檔案系統、硬體、時間和亂數。
-   - 先用文字給使用者一段 5～10 行的架構導覽（零件表＋一次主流程），讓他知道等一下要看什麼。
+1. **Understand it before designing the tour** (read it yourself; do not ask the user to read it).
+   - Language, entry points (CLI, `main`, example scripts), the core loop or main path, how the parts pass data.
+   - List outside dependencies: LLMs and APIs, databases, network services, the file system, hardware, time and randomness.
+   - First give the user a 5 to 10 line overview in text (a table of the parts plus one pass through the main path) so they know what they are about to see.
 
-2. **選路線**：一條「主線」加 1～2 條「分支」。
-   - 主線：最短、但會走過每個核心零件的情境。
-   - 分支：錯誤處理、結束條件、重試，這些是看懂設計的關鍵，但真實執行不一定會走到，所以要用劇本讓它一定走到。
+2. **Pick the routes**: one main path plus one or two branches.
+   - Main path: the shortest scenario that still passes through every core part.
+   - Branches: error handling, end conditions, retries. These are key to the design, but a real run may never reach them, so script them so they always happen.
 
-3. **做替身，讓它離線、每次一樣**（最重要，見 `references/stubs.md`）
-   - 先找專案自帶的：測試用的假模型、fixture、mock、`test_*` 裡的 helper。用專案自己的最好，代表維護者認可的邊界。
-   - 沒有才在 `learn/` 裡寫最小替身。**不改專案原始碼。**
-   - 第 1 關一定是離線版；真實相依的版本當第 2 關（有的話）。
+3. **Make stand-ins so runs are offline and identical** (the most important step; see `references/stubs.md`).
+   - Look for the project's own first: fake models, fixtures, mocks, helpers under `test_*`. The project's own stand-ins mark a boundary the maintainers accept.
+   - Only if there are none, write the smallest stand-in inside `learn/`. **Never change the project's source.**
+   - Scenario 1 is always offline; a version with real dependencies can be scenario 2.
 
-4. **環境**：專案已經有環境設定（conda、`env.sh`、ROS 之類要 source 的）就用專案的：寫一支 `learn/python.sh`（source 完再 `exec python "$@"`），`tour.json` 的 `python` 指到它，VS Code 和 `check` 都會用。沒有才在專案資料夾建 `.venv`、`pip install -e .`。
-   - 產生的東西寫進 `.git/info/exclude`，不動 `.gitignore`。是使用者自己的 repo 時，`learn/` 先排除，問他要不要 commit。
+4. **Environment.** If the project already has an environment setup (conda, an `env.sh`, ROS, anything you must source), use it: write `learn/python.sh` that sources it and then runs `exec python "$@"`, and point `python` in `tour.json` at it; the editor and `check` both use it. Otherwise create `.venv` in the project and `pip install -e .`.
+   - Add generated files to `.git/info/exclude`; do not touch `.gitignore`. In the user's own repo, exclude `learn/` at first and ask whether to commit it.
 
-5. **寫導覽**：`learn/0N_<名稱>.py`（每關一支，開頭註解寫這關會走過哪些回合）＋ `learn/tour.json`。
-   - 每一站用 `file`＋`match`（那一行的一段文字）定位，不寫行號；同一段出現多次加 `nth`。
-   - `look` 寫停下來要看哪個變數、看到什麼代表什麼；`next` 寫動作名稱「跳過」「進入」「繼續」（不寫按鍵，各編輯器按鍵不同；README 會附對照表）。
-   - 一關 5～8 站。站太多就拆成兩關。
-   - 站要選「分支裡面」那一行，不要選迴圈裡每拍都會判斷的條件行（例如 `if cancel_event.is_set()`）：條件行第一拍就經過，順序會錯、使用者也會一直停。
-   - `nth` 是照檔案裡出現的順序算，不是照函式；不確定就先跑 `check`，它會抓。
+5. **Write the tour**: `learn/0N_<name>.py` (one script per scenario, with a docstring listing the turns it goes through) plus `learn/tour.json`.
+   - Each stop is located by `file` plus `match` (a piece of text on that line), not by line number; add `nth` when the text appears more than once.
+   - `look` says which variables to look at and what they mean; `next` names the debugger action ("Step over", "Step into", "Continue"), never a key, because keys differ between editors (the README has a key table).
+   - 5 to 8 stops per scenario. Split into two scenarios if there are more.
+   - Put stops on lines *inside* a branch, not on a condition that every loop iteration evaluates (such as `if cancel_event.is_set()`): the condition is hit on the first iteration, so the order is wrong and the user keeps stopping.
+   - `nth` counts occurrences in file order, not by function. If unsure, run `check`; it will tell you.
 
-6. **驗證**（每次改完都跑，不用等使用者說）
+6. **Verify** (after every change, without waiting to be asked).
    ```bash
-   python3 TOUR check learn/tour.json   # 每一關實際跑一次，確認每站都停到、順序對
-   python3 TOUR build learn/tour.json   # 產生 learn/README.md 和 .vscode/launch.json
+   python3 TOUR check learn/tour.json   # runs every scenario: each stop reached, in order
+   python3 TOUR build learn/tour.json   # writes learn/README.md and .vscode/launch.json
    ```
-   - `check` 回報「經過 N 次」。N 大於 1 時要想想使用者會在這裡停幾次，說明裡要講（例如一個 `except` 子句，別種例外經過時也會停在比對那行）。
-   - 有「沒停到」或「順序要調」就修劇本或換站，不要只改說明。
-   - 有執行緒的程式，經過次數會隨執行速度變（例如巡檢 3～4 次），說明寫範圍，不要寫死。
-   - 最後用 VS Code 內附的 debugpy 跑一次，確認從 VS Code 開偵錯那條路也通：
-     `PYTHONPATH=$(ls -d ~/.vscode-server/extensions/ms-python.debugpy-*/bundled/libs | head -1) <python> -m debugpy --listen 127.0.0.1:5899 <腳本>`
+   - `check` reports "hit N times". When N is more than 1, think about how often the user will stop there and say so in the note (for example, an `except` clause also stops when a different exception is checked against it).
+   - On "missed" or "reorder", fix the script or move the stop; do not just change the note.
+   - With threads, hit counts vary with timing; write a range, not an exact number.
+   - Finally run once under debugpy (the one bundled with the VS Code Python extension) to confirm the path from the editor works too:
+     `PYTHONPATH=<debugpy bundled libs> <python> -m debugpy --listen 127.0.0.1:5899 <script>`
 
-7. **交付（在對話裡）**：
-   - 先跑 `TOUR diagram learn/tour.json`（產生執行紀錄快取和 README 用的完整圖）。
-   - 在 `tour.json` 的 `diagram.groups` 把元件收成 6～8 個方塊，畫總覽：`TOUR diagram learn/tour.json --scenario 01 --overview --max 40 --title "總覽：…" --out <暫存>/overview.svg`。
-   - 用 SendUserFile（display: render）把圖送到側邊面板，對話裡貼工具印出的表格，每一列補一句「為什麼」。
-   - 講完總覽，再挑這關最關鍵的一段放大：`--threads`、`--after 名字#第幾次`、`--until`、`--hide 雜訊函式`，一張最多 15 步、8 個元件。
-   - 最後才說：要下哪些中斷點、按哪個設定；完整說明在 `learn/README.md`。停下來時可以把變數貼給你，你對照原始碼解說。
-   - 使用者之後問「這段怎麼跑」，同樣用切片圖＋表格回答，不叫他去開文件。
-   - 沒有側邊面板（例如純終端機）時，只貼表格，表格本身就要看得懂。
+7. **Deliver in the conversation.**
+   - Run `TOUR diagram learn/tour.json` first (it caches the recorded calls and draws the full diagrams for the README).
+   - Fold the participants into 6 to 8 boxes with `diagram.groups` in `tour.json` and draw an overview: `TOUR diagram learn/tour.json --scenario 01 --overview --max 40 --title "Overview: ..." --out <tmp>/overview.svg`.
+   - Show the diagram to the user if your environment can display images, and paste the table the tool prints, adding one "why" per row.
+   - After the overview, zoom into the key part of the scenario: `--threads`, `--after name#n`, `--until`, `--hide noisy,functions`; at most 15 steps and 8 participants per diagram.
+   - Only then say which breakpoints to set and which configuration to run; the full notes are in `learn/README.md`. Tell the user they can paste variables when stopped and you will explain them against the source.
+   - When the user later asks "how does this part run", answer the same way with a slice and a table; do not send them to the files.
+   - Without a way to show images (a plain terminal), paste only the table; it must make sense on its own.
 
-## 執行期循序圖
+## Runtime sequence diagrams
 
 ```bash
-python3 TOUR diagram learn/tour.json    # 每一關實際跑一次，畫成 learn/diagrams/<id>.svg（和 .mmd），build 會嵌進 README
+python3 TOUR diagram learn/tour.json    # runs each scenario and draws learn/diagrams/<id>.svg (and .mmd); build embeds them in the README
 ```
 
-- 圖是從實際執行記下來的：只畫跨元件（模組＋類別）的呼叫，重複片段收成「×N」，每條執行緒一個顏色，替身用虛線框，例外用紅色虛線（「丟出 X」）。
-- `tour.json` 的 `diagram` 設定：`start_at`（從這個呼叫開始畫，含它本身）或 `start_after`（從這個函式之後開始畫，跳過組裝）、`overview_hide`（總覽時整組不畫、當透明，例如網址、編碼、工具）、`hide`（不畫的元件或函式名，當透明：箭頭接到它的呼叫者）、`threads`（執行緒名稱開頭 → 顯示名稱）、`stub_dirs`、`skip_dirs`。
-- 預設不畫的雜訊：特殊方法（`__bool__`、`__str__`…，保留 `__init__`、`__call__`）、屬性讀寫（`@property`）、特殊方法裡丟出又被接住的 KeyError／IndexError／AttributeError。資料物件多的函式庫（例如 httpx 的 URL、Headers）沒有這條會整張圖都是雜訊。
-- 一般產生器被 `next()`／`.send()` 叫醒會畫成「函式名（繼續）」（例如 httpx 的認證流程：Client 把 401 交回認證產生器）；非同步協程每次 await 回來不畫。
-- `notes` 的鍵依序比對：完整函式名（`Request.__init__`、`sync_auth_flow（繼續）`）、`元件.函式`、函式名。
-- 先畫一次看參與者數量，超過 15 個就用 `hide` 收掉輔助元件（紀錄、設定、時間函式）。畫完自己轉成 PNG 看一次（`rsvg-convert`）。
-- 切片的執行紀錄有快取（`learn/diagrams/<id>.calls.json`，寫進 `.git/info/exclude`），改了程式或劇本要加 `--refresh`。
-- `groups` 的鍵照順序比對開頭，較細的（類別）放前面，較粗的（資料夾）放後面。
-- 靜態架構圖不自己做：之後接 archify（見概念文件）。這張圖補的是靜態工具做不到的「實際怎麼跑、跨執行緒怎麼交接」。
+- The diagram comes from what actually ran: only calls between participants (module plus class) are drawn, repeats are folded into `×N`, one color per thread, stand-ins get dashed boxes, exceptions are red dashed lines ("raises X").
+- `diagram` settings in `tour.json`: `start_at` (start drawing at this call, including it) or `start_after` (start after this function, to skip setup), `overview_hide` (groups left out of the overview and treated as transparent, such as URL, encoding, utilities), `hide` (participants or function names left out and treated as transparent: arrows connect to their caller), `threads` (thread name prefix to display name), `stub_dirs`, `skip_dirs`.
+- Left out by default as noise: special methods (`__bool__`, `__str__` and so on; `__init__` and `__call__` stay), property access (`@property`), and KeyError, IndexError or AttributeError raised inside a special method and caught. Libraries with many data objects (such as httpx's URL and Headers) are unreadable without this.
+- A plain generator woken by `next()` or `.send()` is drawn as "name (resumed)" (for example httpx's auth flow, where the client hands a 401 back to the auth generator); async coroutines resuming after `await` are not drawn.
+- `notes` keys are matched in order: full function name (`Request.__init__`, `sync_auth_flow (resumed)`), `Participant.function`, function name.
+- Draw once and count the participants; above 15, hide helpers (logging, config, time functions) with `hide`. Convert to PNG and look at it yourself (`rsvg-convert`).
+- Recorded calls are cached (`learn/diagrams/<id>.calls.json`, excluded from git); add `--refresh` after changing the code or a scenario.
+- `groups` keys match name prefixes in order: put specific ones (classes) before broad ones (folders).
+- Static architecture diagrams are out of scope; static tools do that well. These diagrams add what they cannot show: how it actually ran and how threads hand work to each other.
 
-## 互動網頁（逐步播放）
+## Interactive player
 
 ```bash
-python3 TOUR player learn/tour.json     # 產生 learn/diagrams/player.html：每一關一個分頁
+python3 TOUR player learn/tour.json     # writes learn/diagrams/player.html, one tab per scenario
 ```
 
-- 總覽（`diagram.groups`）／細節切換，點總覽的方塊會切到細節並標出裡面的元件；循序／時間軸切換（時間軸看得出哪些事同時發生）；執行緒可以點掉；上一步、下一步、播放、拖拉、鍵盤左右鍵和空白鍵。
-- 每一步下方顯示：誰呼叫誰、為什麼（`diagram.notes`，鍵可以是函式名、`類別.函式`）、執行緒、時間、程式位置；導覽站所在的函式標 ★。
-- `notes` 由你產生導覽時寫好（每個會出現的函式一句「為什麼」），請使用者看過再改；對話裡的表格也用同一份。
-- 怎麼打開（使用者實際用過、確定可行）：VS Code 終端機在 `learn/diagrams` 跑 `python3 -m http.server 8977 --bind 127.0.0.1`，Ctrl+Shift+P 執行 `Simple Browser: Show`，網址 `http://127.0.0.1:8977/player.html`；看完 Ctrl+C。遠端連線時 VS Code 會轉送埠，本機瀏覽器也能開。不要寫「在側邊面板」：SendUserFile 的檔案出現在哪沒確認過。
-- 版面要精簡：上方一行（標題、關卡下拉、切換鈕、執行緒），圖至少佔畫面高度六成。
-- 改完用無頭瀏覽器點一輪（分頁、時間軸、點方塊、拖到最後）並截圖確認，console 沒有錯誤。
+- Overview (`diagram.groups`) or detail; clicking a box in the overview switches to detail and highlights what is inside. Sequence or timeline (the timeline shows what runs at the same time). Threads can be hidden. Previous, next, play, a slider, arrow keys and space.
+- Under each step: who calls whom, why (`diagram.notes`; keys can be function names or `Class.function`), thread, time, source location; functions that contain a tour stop are marked ★.
+- Write `notes` while building the tour (one "why" for every function that appears) and ask the user to review them; the tables in the conversation use the same text.
+- To open it: in the editor's terminal run `python3 -m http.server 8977 --bind 127.0.0.1` in `learn/diagrams`, then in VS Code run `Simple Browser: Show` with `http://127.0.0.1:8977/player.html`; stop the server afterwards. Over a remote connection VS Code forwards the port, so a local browser works too.
+- Keep the layout compact: one header row (title, scenario menu, toggles, threads); the diagram gets at least 60% of the height.
+- After changing it, click through it in a headless browser (tabs, timeline, a box, the last step), take screenshots and check that the console has no errors.
 
-## 跟中斷點同步（VS Code 擴充功能，`vscode/`）
+## Following the debugger (VS Code extension, `vscode/`)
 
-- 裝好後，偵錯停下來會自動在旁邊打開 `learn/diagrams/player.html`，跳到停下那一行所在函式的那一步、標「你在這裡」；同一個函式行數往後＝同一次呼叫（不動），同一行或更前面＝又被呼叫一次（找下一個）。在圖上點一步，編輯器跳到那段程式。
-- 用偵錯設定的 `program` 對到 `tour.json` 的關卡，所以 launch.json 要用 `tour.py build` 產生的那份。
-- 指令：「Understand Codebase by Running：開啟執行流程圖」「Understand Codebase by Running：重新載入執行流程圖」（重新產生 player.html 之後用）。
+- Once installed, a debug stop opens `learn/diagrams/player.html` beside the editor and jumps to the step for the function that stopped, marked "you are here". A later line in the same function means the same call (stay); the same or an earlier line means a new call (move to the next one). When the stopped function is not drawn, it marks the step that function is calling on that line. Clicking a step opens its source.
+- The debug configuration's `program` selects the scenario, so use the launch.json that `tour.py build` writes.
+- Commands: "Understand Codebase by Running: open the run diagram" and "... reload the run diagram" (after regenerating player.html). `scripts/build_vsix.py` packages the extension without Node.
 
-## 審查一個修改（code review）
+## Reviewing a change
 
-導覽做好後，可以拿來看某個修改有沒有被劇本執行到：
+Once a tour exists, it can show whether a change is executed by the scenarios:
 
 ```bash
-python3 TOUR diff learn/tour.json --base main            # PR：工作目錄跟 main 比
-python3 TOUR diff learn/tour.json --commit abc123         # 過去的 commit：用 git blame 對到現在的程式
+python3 TOUR diff learn/tour.json --base main            # a PR: working tree vs main
+python3 TOUR diff learn/tour.json --commit abc123         # a past commit: found in today's code with git blame
 python3 TOUR diff learn/tour.json --base main --md learn/out/review.md
 ```
 
-- 只算函式本體裡可執行的行；測試檔另外列成「這次附的測試」。
-- 「沒跑到」的修改要明白告訴使用者：導覽沒驗證到，要看測試或補一關劇本。
-- 「全部跑到」也不代表每種結果都試過（只算行，不算條件的兩邊），交付時要講。
+- Counts executable lines inside function bodies only; test files are listed separately as "tests added by this change".
+- Tell the user plainly about changed lines that were not reached: the tour did not verify them; look at tests or add a scenario.
+- "All reached" does not mean every outcome was tried (lines, not both sides of a condition); say so when delivering.
 
-## 規則
+## Rules
 
-- 要錄影或截圖時，`tour.json` 設 `"debug_console": "internalConsole"`：偵錯不開終端機，畫面上不會出現帶帳號、主機名稱、路徑的 shell 提示字元。
-
-- 語言：`tour.json` 的 `lang`（`en` 或 `zh-TW`）決定播放器介面、循序圖標籤和產生的 README 用哪種語言；導覽內容（關卡、每站說明、notes、分組名稱）照使用者的語言寫，要公開的範例用英文。
-
-- 對外文字（說明、README、播放器）不提特定按鍵：用「開始偵錯」「繼續」「跳過」「進入」，按鍵只放在 README 的對照表。
-
-- 使用者的語言寫說明（`tour.json` 的文字、README）。
-- 不改專案原始碼；所有東西都在 `learn/` 和 `.vscode/`。
-- 第 1 關不能需要網路、API key 或特殊硬體。
-- 沒驗證的不要說「會停在這裡」。
-- 刪除 `learn/sandbox/` 之類的資料夾交給使用者，不要用萬用字元 `rm -rf`。
+- Language: `lang` in `tour.json` (`en` or `zh-TW`) sets the language of the player, diagram labels, generated README and command-line messages. Write the tour content (scenario names, stop notes, notes, group names) in the user's language; examples meant for the public are in English.
+- Public text (notes, README, player) never names editor keys: say "start debugging", "Continue", "Step over", "Step into"; keys appear only in the README's key table.
+- For screenshots or videos, set `"debug_console": "internalConsole"` in `tour.json` so debugging does not open a terminal whose prompt shows the user name, host name and path.
+- Never change the project's source; everything lives in `learn/` and `.vscode/`.
+- Scenario 1 must not need a network, an API key or special hardware.
+- Never say "it stops here" without having run it.
+- Leave deleting folders such as `learn/sandbox/` to the user; never `rm -rf` with wildcards.

@@ -61,7 +61,7 @@
 
 - 早期版本，在三個專案上驗證過（一個寫程式的 agent、一個 HTTP 函式庫、一個 ROS 2 機器人用戶端）。
 - 只支援 Python（`sys.settrace`）。
-- 播放器、循序圖、產生的 README 和命令列訊息有英文和繁體中文（`tour.json` 的 `lang`）。Claude Code skill 本身的說明是繁體中文，導覽內容會照使用者的語言寫。
+- 播放器、循序圖、產生的 README 和命令列訊息有英文和繁體中文（`tour.json` 的 `lang`）。skill 會照使用者的語言寫導覽內容。
 - 有些專案要先設定自己的雜訊規則（`diagram.hide`、`overview_hide`），圖才好讀。
 - 停在中斷點時，程式裡的計時器還在跑；停太久可能觸發專案自己的逾時。
 

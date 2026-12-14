@@ -61,7 +61,7 @@ Requirements: Python 3.11 or newer for the target project, and VS Code with the 
 
 - Early. Tested on three projects (a coding agent, an HTTP client and a ROS 2 robot client).
 - Python only (`sys.settrace`).
-- The player, diagrams, generated README and command-line messages come in English and Traditional Chinese (`lang` in `tour.json`). The Claude Code skill's own instructions are written in Traditional Chinese; it writes tours in your language.
+- The player, diagrams, generated README and command-line messages come in English and Traditional Chinese (`lang` in `tour.json`). The agent skill writes tours in your language.
 - Some projects need their own noise rules (`diagram.hide`, `overview_hide`) before diagrams read well.
 - Timers in your code keep running while you sit at a breakpoint; a long pause can trigger the project's own timeouts.
 
