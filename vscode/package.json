@@ -33,6 +33,15 @@
   ],
   "main": "./extension.js",
   "l10n": "./l10n",
+  "files": [
+    "extension.js",
+    "icon.png",
+    "package.nls*.json",
+    "l10n/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "activationEvents": [
     "onDebug",
     "onStartupFinished"
