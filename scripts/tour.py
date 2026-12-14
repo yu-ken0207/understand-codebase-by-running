@@ -10,11 +10,14 @@ Each stop names a file and a `match` text instead of a line number; the line is
 resolved at build/check time, so the tour survives upstream edits. A match must
 appear exactly once in the file (add "nth": 2 etc. to pick among repeats).
 """
+from __future__ import annotations
 
 import argparse
 import ast
+import dis
 import json
 import re
+import shutil
 import os
 import subprocess
 import sys
@@ -22,6 +25,16 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def norm(p) -> str:
+    """比對用的路徑：完整路徑，Windows 上不分大小寫。"""
+    return os.path.normcase(os.path.realpath(str(p)))
+
+
+def slash(p) -> str:
+    """顯示和資料用的路徑一律用 /。"""
+    return str(p).replace(os.sep, "/")
 
 
 MSG = {
@@ -70,7 +83,7 @@ def msg(key: str, **kw) -> str:
 
 
 def load(tour_path: Path):
-    tour = json.loads(tour_path.read_text())
+    tour = json.loads(tour_path.read_text(encoding="utf-8"))
     root = (tour_path.parent / tour.get("root", "..")).resolve()
     return tour, root
 
@@ -96,9 +109,27 @@ def resolved_stops(tour, root):
     return out
 
 
-def python_for(tour, root: Path) -> str:
+PYTHON_OVERRIDE = None
+
+
+def venv_python(tour, root: Path) -> str:
+    """tour.json 的 python（相對於專案）；沒寫或找不到時，Windows 的 venv 在 .venv/Scripts/python.exe。"""
     py = tour.get("python", ".venv/bin/python")
-    return str(root / py) if not os.path.isabs(py) else py
+    if os.path.isabs(py) or (root / py).exists() or not py.startswith(".venv/"):
+        return py
+    win = ".venv/Scripts/python.exe"
+    return win if (root / win).exists() else py
+
+
+def python_for(tour, root: Path) -> str:
+    if PYTHON_OVERRIDE:
+        return PYTHON_OVERRIDE
+    py = venv_python(tour, root)
+    if os.path.isabs(py):
+        return py
+    if "/" not in py and "\\" not in py:   # 指令名（python3、py）：照 PATH 找
+        return shutil.which(py) or py
+    return str(root / py)
 
 
 # ---------- build ----------
@@ -107,7 +138,7 @@ def build_launch(tour, root: Path):
     vscode = root / ".vscode"
     vscode.mkdir(exist_ok=True)
     launch_path = vscode / "launch.json"
-    launch = json.loads(launch_path.read_text()) if launch_path.exists() else {"version": "0.2.0", "configurations": []}
+    launch = json.loads(launch_path.read_text(encoding="utf-8")) if launch_path.exists() else {"version": "0.2.0", "configurations": []}
     ours = []
     for sc in tour["scenarios"]:
         ours.append(
@@ -116,7 +147,7 @@ def build_launch(tour, root: Path):
                 "type": "debugpy",
                 "request": "launch",
                 "program": "${workspaceFolder}/" + sc["script"],
-                "python": "${workspaceFolder}/" + tour.get("python", ".venv/bin/python"),
+                "python": "${workspaceFolder}/" + venv_python(tour, root),
                 "console": sc.get("debug_console", tour.get("debug_console", "integratedTerminal")),
                 "justMyCode": sc.get("justMyCode", True),
                 "env": sc.get("env", {}),
@@ -125,7 +156,7 @@ def build_launch(tour, root: Path):
     names = {c["name"] for c in ours}
     keep = [c for c in launch.get("configurations", []) if c.get("name") not in names]
     launch["configurations"] = ours + keep
-    launch_path.write_text(json.dumps(launch, ensure_ascii=False, indent=2) + "\n")
+    launch_path.write_text(json.dumps(launch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return launch_path
 
 
@@ -181,7 +212,7 @@ def build_readme(tour, root: Path, stops):
             continue
         L += [R["stops"].format(name=sc["name"]), "", R["head"], "|---|---|---|---|"]
         for i, s in enumerate(mine, 1):
-            rel = os.path.relpath(root / s["file"], path.parent)
+            rel = slash(os.path.relpath(root / s["file"], path.parent))
             loc = f"[{s['file']}:{s['line']}]({rel}#L{s['line']})<br>`{s['match'].strip()}`"
             L.append(f"| {i} | {loc} | {s['look']} | {s.get('next', '')} |")
         L.append("")
@@ -190,8 +221,8 @@ def build_readme(tour, root: Path, stops):
     if svgs:
         L += [R["diagrams"], "", R["diagrams_about"], ""]
         for sc, svg in svgs:
-            rel = os.path.relpath(svg, path.parent)
-            mmd = os.path.relpath(svg.with_suffix(".mmd"), path.parent)
+            rel = slash(os.path.relpath(svg, path.parent))
+            mmd = slash(os.path.relpath(svg.with_suffix(".mmd"), path.parent))
             L += [f"### {sc['name']}", "", f"![{sc['name']}]({rel})", "", f"{R['mermaid']}[{mmd}]({mmd})", ""]
     if tour.get("console"):
         L += [R["console"], "", "```python"]
@@ -200,7 +231,7 @@ def build_readme(tour, root: Path, stops):
     if tour.get("exercises"):
         L += [R["exercises"], ""] + [f"- {e}" for e in tour["exercises"]] + [""]
     L += ["---", R["footer"], ""]
-    path.write_text("\n".join(L))
+    path.write_text("\n".join(L), encoding="utf-8")
     return path
 
 
@@ -209,21 +240,22 @@ def build_readme(tour, root: Path, stops):
 def run_scenario(tour, root, sc, stops, calls=False):
     targets: dict = {}
     for s in stops:
-        targets.setdefault(str((root / s["file"]).resolve()), []).append(s["line"])
+        targets.setdefault(norm(root / s["file"]), []).append(s["line"])
     with tempfile.TemporaryDirectory() as tmp:
         tpath, rpath = Path(tmp) / "targets.json", Path(tmp) / "result.json"
         if calls:
             d = tour.get("diagram", {})
             targets["__calls__"] = {"roots": [str(root)], "skip": [str(root / s) for s in d.get("skip_dirs", [".venv", "venv"])]}
-        tpath.write_text(json.dumps(targets))
+        tpath.write_text(json.dumps(targets), encoding="utf-8")
         env = os.environ | sc.get("env", {})
         proc = subprocess.run(
             [python_for(tour, root), str(HERE / "_trace_runner.py"), str(tpath), str(rpath), str(root / sc["script"])],
-            cwd=root, env=env, capture_output=True, text=True, timeout=sc.get("timeout", 600),
+            cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=sc.get("timeout", 600),
         )
         if not rpath.exists():
             return None, proc
-        return json.loads(rpath.read_text()), proc
+        return json.loads(rpath.read_text(encoding="utf-8")), proc
 
 
 def check(tour, root, stops, only=None):
@@ -238,10 +270,10 @@ def check(tour, root, stops, only=None):
             print(msg("run_failed") + "\n" + proc.stderr[-2000:])
             ok_all = False
             continue
-        order = {(os.path.realpath(f), ln): i for i, (f, ln) in enumerate(result["hits"])}
+        order = {(norm(f), ln): i for i, (f, ln) in enumerate(result["hits"])}
         last = -1
         for i, s in enumerate(mine, 1):
-            key = (str((root / s["file"]).resolve()), s["line"])
+            key = (norm(root / s["file"]), s["line"])
             n = result["counts"].get(f"{key[0]}:{key[1]}", 0)
             if n == 0:
                 mark, ok_all = msg("missed"), False
@@ -263,7 +295,8 @@ def check(tour, root, stops, only=None):
 # ---------- diff：這次修改有哪些行被劇本跑到 ----------
 
 def git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", check=True).stdout
 
 
 def _is_test(f: str) -> bool:
@@ -334,8 +367,8 @@ def classify(path: Path) -> tuple[dict[int, str], set[int]]:
     stack = [code]
     while stack:
         c = stack.pop()
-        executable.update(ln for _, _, ln in c.co_lines() if ln)
-        stack.extend(k for k in c.co_consts if hasattr(k, "co_lines"))
+        executable.update(ln for _, ln in dis.findlinestarts(c) if ln)
+        stack.extend(k for k in c.co_consts if hasattr(k, "co_code"))
     load_time = {ln for ln in executable if ln not in body_owner}
     return {ln: owner for ln, owner in body_owner.items() if ln in executable}, load_time
 
@@ -369,17 +402,17 @@ def diff_report(tour, root: Path, changed: dict[str, set[int]], title: str, md_p
     targets: dict[str, list[int]] = {}
     for f, info in plan.items():
         if info["body"]:
-            targets[str((root / f).resolve())] = sorted(info["body"])
+            targets[norm(root / f)] = sorted(info["body"])
     hit: dict[str, set[int]] = {}
     for sc in tour["scenarios"]:
-        stops = [{"file": os.path.relpath(f, root), "line": ln} for f, lines in targets.items() for ln in lines]
+        stops = [{"file": os.path.relpath(f, norm(root)), "line": ln} for f, lines in targets.items() for ln in lines]
         result, proc = run_scenario(tour, root, sc, stops)
         if result is None:
             print(msg("sc_failed", name=sc["name"]) + "\n" + proc.stderr[-1500:])
             return False
         for key, n in result["counts"].items():
             f, ln = key.rsplit(":", 1)
-            hit.setdefault(os.path.relpath(f, root), set()).add(int(ln))
+            hit.setdefault(slash(os.path.relpath(f, norm(root))), set()).add(int(ln))
 
     L = [msg("d_title", title=title), "", msg("d_about"), ""]
     total = total_hit = 0
@@ -405,7 +438,7 @@ def diff_report(tour, root: Path, changed: dict[str, set[int]], title: str, md_p
                 code = info["text"][a - 1].strip()
                 where = f"{a}" if a == b else f"{a}-{b}"
                 base = md_path.resolve().parent if md_path and root in md_path.resolve().parents else root
-                L.append(f"  - [{where}]({os.path.relpath(root / f, base)}#L{a})　`{code[:90]}`")
+                L.append(f"  - [{where}]({slash(os.path.relpath(root / f, base))}#L{a})　`{code[:90]}`")
         L.append("")
     if tests:
         L += [msg("d_tests"), ""]
@@ -418,7 +451,7 @@ def diff_report(tour, root: Path, changed: dict[str, set[int]], title: str, md_p
     print(text)
     if md_path:
         md_path.parent.mkdir(parents=True, exist_ok=True)
-        md_path.write_text(text + "\n")
+        md_path.write_text(text + "\n", encoding="utf-8")
         print(msg("wrote", path=md_path))
     return True
 
@@ -439,14 +472,14 @@ def diagrams(tour, root: Path, a=None):
     for sc in scenarios:
         cache = out_dir / f"{sc['id']}.calls.json"
         if cache.exists() and not (a and a.refresh):
-            calls = json.loads(cache.read_text())
+            calls = json.loads(cache.read_text(encoding="utf-8"))
         else:
             result, proc = run_scenario(tour, root, sc, [], calls=True)
             if result is None:
                 print(msg("sc_failed", name=sc["name"]) + "\n" + proc.stderr[-1500:])
                 continue
             calls = result["calls"]
-            cache.write_text(json.dumps(calls))
+            cache.write_text(json.dumps(calls), encoding="utf-8")
         d = seqdiagram.build(
             str(root), calls, hide=cfg.get("hide", []) + ([h.strip() for h in a.hide.split(",")] if (a and a.hide) else []), stub_dirs=tuple(cfg.get("stub_dirs", ["learn/", "tests/"])),
             thread_labels=cfg.get("threads", {}), start_after=cfg.get("start_after", ""), start_at=cfg.get("start_at", ""),
@@ -458,13 +491,13 @@ def diagrams(tour, root: Path, a=None):
         if sliced:
             title = a.title or sc["name"]
             out = a.out or (out_dir / f"{sc['id']}-slice.svg")
-            Path(out).write_text(seqdiagram.to_svg(d, title))
+            Path(out).write_text(seqdiagram.to_svg(d, title), encoding="utf-8")
             print(msg("slice", out=out, p=len(d.participants), n=sum(1 for it in d.items for _ in (seqdiagram._flat(it) if isinstance(it, seqdiagram.Loop) else [it]))) + "\n")
             print(seqdiagram.to_table(d))
         else:
             title = sc["name"] + ("：實際執行的呼叫" if lang_of(tour) == "zh-TW" else ": the calls it actually made")
-            (out_dir / f"{sc['id']}.svg").write_text(seqdiagram.to_svg(d, title))
-            (out_dir / f"{sc['id']}.mmd").write_text(seqdiagram.to_mermaid(d))
+            (out_dir / f"{sc['id']}.svg").write_text(seqdiagram.to_svg(d, title), encoding="utf-8")
+            (out_dir / f"{sc['id']}.mmd").write_text(seqdiagram.to_mermaid(d), encoding="utf-8")
             print(msg("full", out=out_dir / (sc["id"] + ".svg"), p=len(d.participants), t=len(d.threads)))
 
 
@@ -474,13 +507,13 @@ def load_calls(tour, root: Path, sc, refresh: bool = False):
     out_dir.mkdir(parents=True, exist_ok=True)
     cache = out_dir / f"{sc['id']}.calls.json"
     if cache.exists() and not refresh:
-        calls = json.loads(cache.read_text())
+        calls = json.loads(cache.read_text(encoding="utf-8"))
         if not calls or len(calls[0]) >= 5:
             return calls
     result, proc = run_scenario(tour, root, sc, [], calls=True)
     if result is None:
         raise SystemExit(msg("sc_failed", name=sc["name"]) + "\n" + proc.stderr[-1500:])
-    cache.write_text(json.dumps(result["calls"]))
+    cache.write_text(json.dumps(result["calls"]), encoding="utf-8")
     return result["calls"]
 
 
@@ -499,7 +532,7 @@ def player(tour, root: Path, a):
         my_stops = []
         for st in [s for s in stops if s["scenario"] == sc["id"]]:
             owner, _ = classify(root / st["file"])
-            my_stops.append({"abs": str((root / st["file"]).resolve()), "func": owner.get(st["line"], "")})
+            my_stops.append({"abs": norm(root / st["file"]), "func": owner.get(st["line"], "")})
         common = dict(hide=cfg.get("hide", []), stub_dirs=tuple(cfg.get("stub_dirs", ["learn/", "tests/"])),
                       thread_labels=cfg.get("threads", {}), start_after=cfg.get("start_after", ""),
                       start_at=cfg.get("start_at", ""))
@@ -521,10 +554,13 @@ def player(tour, root: Path, a):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):   # Windows 主控台常是 cp950：印不出的字改成替代字，不中斷
+        stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["build", "check", "diff", "diagram", "player"])
     ap.add_argument("tour", type=Path)
     ap.add_argument("--only", nargs="*", help="only these scenario ids")
+    ap.add_argument("--python", help="run the scenarios with this Python instead of the one in tour.json")
     ap.add_argument("--base", help="diff: compare the working tree with this revision (for a PR: main or the merge-base)")
     ap.add_argument("--commit", help="diff: the lines a past commit wrote, found in the current code with git blame")
     ap.add_argument("--md", type=Path, help="diff: also save the report as Markdown")
@@ -540,8 +576,9 @@ def main():
     ap.add_argument("--refresh", action="store_true", help="diagram/player: run the scenarios again instead of using cached calls")
     a = ap.parse_args()
     tour, root = load(a.tour.resolve())
-    global LANG
+    global LANG, PYTHON_OVERRIDE
     LANG = lang_of(tour)
+    PYTHON_OVERRIDE = a.python
     if a.cmd == "diff":
         if bool(a.base) == bool(a.commit):
             raise SystemExit(msg("need_one"))

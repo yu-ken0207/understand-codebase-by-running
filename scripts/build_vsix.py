@@ -1,4 +1,5 @@
 """把 vscode/ 資料夾包成 .vsix（就是固定結構的 zip），不用 npx vsce。"""
+from __future__ import annotations
 import json
 import sys
 import zipfile

@@ -67,7 +67,7 @@ class Diagram:
 
 
 def participant(root: str, filename: str, qualname: str, stub_dirs: tuple[str, ...]) -> tuple[str, str, bool]:
-    rel = os.path.relpath(filename, root)
+    rel = os.path.relpath(filename, root).replace(os.sep, "/")
     mod = rel[:-3] if rel.endswith(".py") else rel
     parts = [q for q in qualname.split(".") if q != "<locals>"]
     cls = parts[0] if len(parts) > 1 and parts[0].lstrip("_")[:1].isupper() else ""
@@ -473,7 +473,7 @@ def to_data(d: Diagram, root: str, notes: dict[str, str], stops: list[dict], gro
         if f not in lines_cache:
             lines_cache[f] = _def_lines(f)
         line, end = lines_cache[f].get(q, (None, None))
-        return {"file": os.path.relpath(f, root), "line": line, "end": end, "qual": q}
+        return {"file": os.path.relpath(f, root).replace(os.sep, "/"), "line": line, "end": end, "qual": q}
 
     def note(m: Msg):
         qual = (m.where[1].replace(".<locals>", "") if m.where else "")
@@ -511,10 +511,10 @@ def to_data(d: Diagram, root: str, notes: dict[str, str], stops: list[dict], gro
 def _step(m: Msg, where, note, stop_by_func, loop, root: str = ""):
     st = []
     if m.where:
-        st = stop_by_func.get((os.path.realpath(m.where[0]), m.where[1]), [])
+        st = stop_by_func.get((os.path.normcase(os.path.realpath(m.where[0])), m.where[1]), [])
     frm = None
     if m.caller:
-        frm = {"file": os.path.relpath(m.caller[0], root) if root else m.caller[0], "qual": m.caller[1].replace(".<locals>", ""),
+        frm = {"file": (os.path.relpath(m.caller[0], root) if root else m.caller[0]).replace(os.sep, "/"), "qual": m.caller[1].replace(".<locals>", ""),
                "line": m.caller[2] if len(m.caller) > 2 else None}
     return {"no": m.no, "thread": m.thread, "src": m.src, "dst": m.dst, "name": m.name, "raised": m.raised, "resumed": m.resumed,
             "t": round(m.t, 4), "i": m.i, "where": where, "from": frm, "note": note, "stops": st, "loop": loop}
