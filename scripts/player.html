@@ -367,7 +367,7 @@ function locate(msg) {
     if (!hits.length) {
       steps.forEach((s, idx) => {
         const c = s.from;
-        if (c && (c.file === f.path || c.file.endsWith("/" + f.rel)) && sameFn(f, c.qual) && (!c.line || c.line === f.line)) hits.push(idx);
+        if (c && (c.file === f.rel || f.path.endsWith("/" + c.file)) && sameFn(f, c.qual) && (!c.line || c.line === f.line)) hits.push(idx);
       });
       calling = hits.length > 0;
     }
@@ -449,6 +449,8 @@ window.addEventListener("resize", () => renderAll());
 DARK.addEventListener("change", () => renderAll());
 NARROW.addEventListener("change", () => { $("thr").open = !NARROW.matches; renderAll(); });
 document.addEventListener("click", e => { if (NARROW.matches && !$("thr").contains(e.target)) $("thr").open = false; });
+// 網址可以指定一開始看哪一關：player.html#scenario=02
+{ const m = /scenario=([^&]+)/.exec(location.hash); const k = m ? DATA.scenarios.findIndex(sc => sc.id === m[1]) : -1; if (k >= 0) S.sc = k; }
 if (!scen().overview) S.view = "detail";
 renderAll();
 if (VS) VS.postMessage({type: "ready"});

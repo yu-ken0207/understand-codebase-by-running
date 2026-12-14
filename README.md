@@ -2,11 +2,13 @@
 
 [繁體中文](README.zh-TW.md)
 
-Understand a Python codebase by running it, step by step: runtime sequence diagrams, debugger tours, and a VS Code panel that follows your breakpoints.
+Understand a Python codebase by running it, step by step.
 
-![Runtime sequence diagram of httpx retrying a request after a 401 Digest challenge](docs/images/sequence-diagram.png)
+Your AI coding agent writes a **tour**: a few small runnable scenarios plus the breakpoints worth stopping at, with a note on what to look at in each. You step through it in your debugger, and a diagram of what actually ran follows along.
 
-**[Watch the 47-second demo](docs/demo.mp4)**: set a breakpoint in httpx, start debugging, and the diagram follows the debugger. How it was recorded: [`demo/`](demo/).
+**[Try it in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/)** (step through httpx retrying a request after a 401, nothing to install) · **[Watch the 47-second demo](docs/demo.mp4)**
+
+![The debugger stops in httpx and the diagram beside it jumps to the matching step](docs/images/follow.gif)
 
 ## Why
 
@@ -22,6 +24,8 @@ It is useful when you need to understand code you did not write, including code 
 - **Interactive player.** `tour.py player` writes one HTML file: step forward and back, overview or detail, sequence or timeline (shows what runs at the same time), and a note on every step.
 - **Follows your debugger.** The VS Code extension opens the player next to the editor. When the debugger stops, the diagram jumps to the matching step and marks where you are; clicking a step opens its source.
 - **Change coverage for reviews.** `tour.py diff --base main` lists which changed lines the scenarios executed and which they never reached.
+
+![Runtime sequence diagram of httpx retrying a request after a 401 Digest challenge](docs/images/sequence-diagram.png)
 
 ![The player stepping through the httpx Digest auth scenario](docs/images/player.png)
 
@@ -39,7 +43,14 @@ The static tools cover a whole repository quickly. This one covers fewer paths, 
 
 ## Quick start
 
-Requirements: Python 3.11 or newer for the target project, and VS Code with the Python extension if you want to debug and use the panel.
+**Run the example first** (clones httpx, installs it in a virtual environment, checks every breakpoint, builds the player):
+
+```bash
+git clone https://github.com/yu-ken0207/understand-codebase-by-running
+bash understand-codebase-by-running/examples/httpx/setup.sh
+```
+
+**Then for your own project.** Requirements: Python 3.11 or newer for the target project, and VS Code with the Python extension if you want to debug and use the panel.
 
 1. **Write a tour.** With [Claude Code](https://docs.anthropic.com/en/docs/claude-code), install the skill by copying or linking this folder to `~/.claude/skills/understand-codebase-by-running`, open the project you want to learn, and ask for a runnable tour. The skill writes `learn/` (scenario scripts, stand-ins, `tour.json`). You can also write `tour.json` by hand; see [`examples/`](examples/).
 2. **Check and build.**

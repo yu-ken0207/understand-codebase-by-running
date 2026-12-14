@@ -2,11 +2,13 @@
 
 [English](README.md)
 
-實際跑一次，一步一步看懂 Python 專案：執行期循序圖、偵錯導覽，還有跟著中斷點走的 VS Code 面板。
+實際跑一次，一步一步看懂 Python 專案。
 
-![httpx 收到 401 Digest 挑戰後重送請求的執行期循序圖](docs/images/sequence-diagram.png)
+你的 AI 寫程式助理幫你寫一份**導覽**：幾個可以實際跑的小情境，加上值得停下來的中斷點，每一站寫好要看什麼。你在偵錯器裡一步一步跑，旁邊的圖跟著畫出真的發生了什麼。
 
-**[看 47 秒的示範影片](docs/demo.mp4)**：在 httpx 下中斷點、開始偵錯，旁邊的圖跟著偵錯器走。錄法在 [`demo/`](demo/)。
+**[在瀏覽器直接試](https://yu-ken0207.github.io/understand-codebase-by-running/)**（一步一步看 httpx 收到 401 後重送請求，不用安裝）· **[看 47 秒的示範影片](docs/demo.mp4)**
+
+![偵錯器停在 httpx 裡，旁邊的圖跳到對應的那一步](docs/images/follow.gif)
 
 ## 為什麼
 
@@ -22,6 +24,8 @@
 - **互動播放器**：`tour.py player` 產生一個 HTML 檔：上一步、下一步、總覽／細節、循序／時間軸（看得出哪些事同時發生），每一步都有說明。
 - **跟著偵錯器走**：VS Code 擴充功能在編輯器旁邊打開播放器；偵錯停下時，圖跳到對應的那一步並標出「你在這裡」；在圖上點一步，編輯器跳到那段程式。
 - **審查修改用的涵蓋報告**：`tour.py diff --base main` 列出改過的行哪些有被劇本跑到、哪些沒有。
+
+![httpx 收到 401 Digest 挑戰後重送請求的執行期循序圖](docs/images/sequence-diagram.png)
 
 ![播放器一步一步看 httpx 的 Digest 認證](docs/images/player.png)
 
@@ -39,7 +43,14 @@
 
 ## 快速開始
 
-需要：目標專案用 Python 3.11 以上；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
+**先跑範例**（clone httpx、在虛擬環境安裝、檢查每個中斷點、產生播放器，一行完成）：
+
+```bash
+git clone https://github.com/yu-ken0207/understand-codebase-by-running
+bash understand-codebase-by-running/examples/httpx/setup.sh
+```
+
+**再用在自己的專案。** 需要：目標專案用 Python 3.11 以上；要偵錯和用面板的話，VS Code 加 Python 擴充功能。
 
 1. **產生導覽**：用 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 的話，把這個資料夾複製或連結到 `~/.claude/skills/understand-codebase-by-running`，打開想看懂的專案，請它產生可以實際跑的導覽。skill 會寫出 `learn/`（情境腳本、替身、`tour.json`）。也可以自己手寫 `tour.json`，參考 [`examples/`](examples/)。
 2. **驗證和產生**：

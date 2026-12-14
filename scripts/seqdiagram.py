@@ -490,9 +490,9 @@ def to_data(d: Diagram, root: str, notes: dict[str, str], stops: list[dict], gro
             body = list(_flat(it))
             for k, m in enumerate(body):
                 steps.append(_step(m, where(m), note(m), stop_by_func,
-                                   {"id": loop_id, "times": it.times, "k": k, "n": len(body), "t_end": round(it.t_end, 4)}))
+                                   {"id": loop_id, "times": it.times, "k": k, "n": len(body), "t_end": round(it.t_end, 4)}, root))
         else:
-            steps.append(_step(it, where(it), note(it), stop_by_func, None))
+            steps.append(_step(it, where(it), note(it), stop_by_func, None, root))
     t0 = min((st["t"] for st in steps), default=0.0)       # 從畫的第一步起算，不含載入模組的時間
     for st in steps:
         st["t"] = round(st["t"] - t0, 4)
@@ -506,13 +506,13 @@ def to_data(d: Diagram, root: str, notes: dict[str, str], stops: list[dict], gro
     }
 
 
-def _step(m: Msg, where, note, stop_by_func, loop):
+def _step(m: Msg, where, note, stop_by_func, loop, root: str = ""):
     st = []
     if m.where:
         st = stop_by_func.get((os.path.realpath(m.where[0]), m.where[1]), [])
     frm = None
     if m.caller:
-        frm = {"file": m.caller[0], "qual": m.caller[1].replace(".<locals>", ""),
+        frm = {"file": os.path.relpath(m.caller[0], root) if root else m.caller[0], "qual": m.caller[1].replace(".<locals>", ""),
                "line": m.caller[2] if len(m.caller) > 2 else None}
     return {"no": m.no, "thread": m.thread, "src": m.src, "dst": m.dst, "name": m.name, "raised": m.raised, "resumed": m.resumed,
             "t": round(m.t, 4), "i": m.i, "where": where, "from": frm, "note": note, "stops": st, "loop": loop}
