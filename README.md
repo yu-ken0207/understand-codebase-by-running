@@ -4,15 +4,13 @@
 
 **Turn a Python codebase you do not understand into a tour you can step through, with a diagram of what actually ran.**
 
+![Reading code you did not write means jumping from file to file; running it as a tour shows what actually runs, with a diagram that follows the debugger](docs/images/promo.gif)
+
 A *tour* is a few small scenarios that run the real code, plus the breakpoints worth stopping at and a note on what to look at in each. Outside services such as LLM APIs or databases are replaced by *stand-ins*: small fakes that answer from a script, so every run is offline and gives the same result. An AI coding agent writes it for you; you step through it in your debugger.
 
 ### ▶ [Try the example in your browser](https://yu-ken0207.github.io/understand-codebase-by-running/)
 
 Step through httpx retrying a request after a 401 without installing anything, or [watch the 47-second demo](docs/demo.mp4). Using it on your own code needs Python and, for the debugger panel, VS Code.
-
-![The debugger stops in httpx and the diagram beside it jumps to the matching step](docs/images/follow.gif)
-
-*Above: the debugger stops inside httpx, and the diagram on the right jumps to the matching step and marks where you are.*
 
 ## Why
 
