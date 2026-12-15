@@ -109,7 +109,7 @@ Windows（PowerShell）的第二行改成 `powershell -ExecutionPolicy Bypass -F
    python3 scripts/tour.py player  <專案>/learn/tour.json
    ```
 3. **偵錯**：用 VS Code 開啟專案，在「執行與偵錯」選一關，下好列出的中斷點，開始偵錯。
-4. **面板（選用）**：執行 `Developer: Install Extension from Location...`，選 [`vscode/`](vscode/) 資料夾。之後偵錯停下時，播放器會在編輯器旁邊打開。想要安裝檔的話，執行 `python3 scripts/build_vsix.py vscode understand-codebase-by-running.vsix`（不需要 Node）。
+4. **面板（選用）**：從 Visual Studio Marketplace 安裝 [Understand Codebase by Running](https://marketplace.visualstudio.com/items?itemName=yu-ken0207.understand-codebase-by-running)，或在 VS Code 的「擴充功能」搜尋這個名稱。之後偵錯停下時，播放器會在編輯器旁邊打開。不能連網的電腦，可以從每個 [Release](https://github.com/yu-ken0207/understand-codebase-by-running/releases) 下載 `.vsix` 檔安裝。
 
 ## 範例
 

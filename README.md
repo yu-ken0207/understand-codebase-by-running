@@ -109,7 +109,7 @@ On Windows (PowerShell), run the second line as `powershell -ExecutionPolicy Byp
    python3 scripts/tour.py player  <project>/learn/tour.json
    ```
 3. **Debug.** Open the project in VS Code, pick a scenario under Run and Debug, set the listed breakpoints, and start debugging.
-4. **Panel (optional).** Run `Developer: Install Extension from Location...` and choose the [`vscode/`](vscode/) folder. The player opens next to the editor whenever the debugger stops. To get an installable file instead, run `python3 scripts/build_vsix.py vscode understand-codebase-by-running.vsix` (no Node needed).
+4. **Panel (optional).** Install [Understand Codebase by Running](https://marketplace.visualstudio.com/items?itemName=yu-ken0207.understand-codebase-by-running) from the Visual Studio Marketplace, or search for it in the VS Code Extensions view. The player opens next to the editor whenever the debugger stops. Each [release](https://github.com/yu-ken0207/understand-codebase-by-running/releases) also has the `.vsix` file for installing offline.
 
 ## Examples
 
