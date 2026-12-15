@@ -35,6 +35,7 @@ jobs:
       - name: Publish to the Visual Studio Marketplace
         if: github.event_name == 'release'
         run: npx --yes @vscode/vsce@4 publish --oidc --packagePath *.vsix
+      # Turned on by the repository variable OPEN_VSX=true once the Open VSX namespace is verified.
       - name: Publish to Open VSX
-        if: github.event_name == 'release' && (success() || failure())
+        if: github.event_name == 'release' && vars.OPEN_VSX == 'true' && (success() || failure())
         run: npx --yes ovsx@1 publish *.vsix --trusted-publishing
