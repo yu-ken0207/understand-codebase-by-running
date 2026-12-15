@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Player: when the debugger stops somewhere the Overview does not draw (for example a call inside the same class), the panel switches to Detail and says so, instead of marking an outer step. It goes back to Overview at the next stop that the Overview can show. Rebuild the player with `ucbr player` to get this.
+
 ## 0.3.1
 
 - VS Code extension on the Visual Studio Marketplace and Open VSX: English commands and settings with Traditional Chinese translations, an icon, a store page. Each release attaches the `.vsix` and publishes it to both stores by trusted publishing.

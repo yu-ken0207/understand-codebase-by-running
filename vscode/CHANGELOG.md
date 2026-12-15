@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Works with the 0.3.2 player, which switches to Detail when a stop is not drawn on the Overview. Rebuild the player with `ucbr player` to get it.
+
 ## 0.3.1
 
 - First release on the Visual Studio Marketplace and Open VSX.
